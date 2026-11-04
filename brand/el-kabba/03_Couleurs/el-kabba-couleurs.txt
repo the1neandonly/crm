@@ -1,0 +1,10 @@
+el.kabba — PALETTE
+
+Rouge Kabba      #E40011   RGB (228, 0, 17)   CMYK (0, 100, 93, 11)   Couleur signature · boîte, appels à l’action
+Noir Encre       #0D0D0D   RGB (13, 13, 13)   CMYK (0, 0, 0, 95)   Textes, fonds, packaging
+Blanc            #FFFFFF   RGB (255, 255, 255)   CMYK (0, 0, 0, 0)   Fond principal, respiration
+Os               #EFEBE3   RGB (239, 235, 227)   CMYK (0, 2, 5, 6)   Fonds chaleureux, étiquettes, fiches
+Acier            #8E9196   RGB (142, 145, 150)   CMYK (5, 3, 0, 41)   Couleur des impacts · détails, filets
+Plomb            #3A3B3E   RGB (58, 59, 62)   CMYK (6, 5, 0, 76)   Fonds sombres secondaires
+Kraft            #B98E5F   RGB (185, 142, 95)   CMYK (0, 23, 49, 27)   Packaging, étiquettes carton
+Rouge Sang       #9E000C   RGB (158, 0, 12)   CMYK (0, 100, 92, 38)   Survol, ombres, fonds rouges profonds

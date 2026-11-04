@@ -1,0 +1,122 @@
+{
+  "Rouge Kabba": {
+    "hex": "#E40011",
+    "rgb": [
+      228,
+      0,
+      17
+    ],
+    "cmyk": [
+      0,
+      100,
+      93,
+      11
+    ],
+    "usage": "Couleur signature · boîte, appels à l’action"
+  },
+  "Noir Encre": {
+    "hex": "#0D0D0D",
+    "rgb": [
+      13,
+      13,
+      13
+    ],
+    "cmyk": [
+      0,
+      0,
+      0,
+      95
+    ],
+    "usage": "Textes, fonds, packaging"
+  },
+  "Blanc": {
+    "hex": "#FFFFFF",
+    "rgb": [
+      255,
+      255,
+      255
+    ],
+    "cmyk": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "usage": "Fond principal, respiration"
+  },
+  "Os": {
+    "hex": "#EFEBE3",
+    "rgb": [
+      239,
+      235,
+      227
+    ],
+    "cmyk": [
+      0,
+      2,
+      5,
+      6
+    ],
+    "usage": "Fonds chaleureux, étiquettes, fiches"
+  },
+  "Acier": {
+    "hex": "#8E9196",
+    "rgb": [
+      142,
+      145,
+      150
+    ],
+    "cmyk": [
+      5,
+      3,
+      0,
+      41
+    ],
+    "usage": "Couleur des impacts · détails, filets"
+  },
+  "Plomb": {
+    "hex": "#3A3B3E",
+    "rgb": [
+      58,
+      59,
+      62
+    ],
+    "cmyk": [
+      6,
+      5,
+      0,
+      76
+    ],
+    "usage": "Fonds sombres secondaires"
+  },
+  "Kraft": {
+    "hex": "#B98E5F",
+    "rgb": [
+      185,
+      142,
+      95
+    ],
+    "cmyk": [
+      0,
+      23,
+      49,
+      27
+    ],
+    "usage": "Packaging, étiquettes carton"
+  },
+  "Rouge Sang": {
+    "hex": "#9E000C",
+    "rgb": [
+      158,
+      0,
+      12
+    ],
+    "cmyk": [
+      0,
+      100,
+      92,
+      38
+    ],
+    "usage": "Survol, ombres, fonds rouges profonds"
+  }
+}

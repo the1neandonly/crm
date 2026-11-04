@@ -1,0 +1,17 @@
+el.kabba — KIT D'IDENTITÉ VISUELLE (v1.0 · 2026)
+« déjà vécu. jamais vu. »
+
+01_Charte-graphique   La charte complète (PDF) : marque, logo, couleurs, typo, éléments, photo, applications.
+02_Logos              Logo reconstruit en HD (5 000 px) depuis l'original. PNG transparent (-HD = impression), JPG, PDF, SVG.
+                      01 Principal · 02 Versions couleur · 03 Ajouré (textile) · 04 Tampon 1 couleur · 05 Impacts seuls
+03_Couleurs           Palette : CSS, JSON, TXT, GPL (GIMP), ASE (Adobe).
+04_Polices            Jost, Inter, IBM Plex Mono (gratuites, licence OFL).
+05_Etiquetage         Étiquette suspendue (trou impact), stickers prix/état, étiquettes tissées, fiche d'archive.
+06_Packaging          Sacs, papier de soie, scotch, pochette d'envoi, boîte, carte merci, stickers.
+07_Boutique           Enseigne, vitrine, séparateurs de tailles, panneau cabine, ticket de caisse.
+08_Digital            Posts Instagram, story, couvertures à la une, photo de profil, site (accueil + fiche produit).
+09_Papeterie          Carte de visite, signature e-mail.
+10_Merch              T-shirt, tote bag, casquette.
+11_Pictogrammes       Icônes SVG (Phosphor, licence MIT).
+
+Coordonnées, noms et prix dans les modèles = exemples à remplacer.
