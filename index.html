@@ -1093,7 +1093,7 @@ html[data-theme="dark"] .chip[style*="background:var(--brand)"]{background:rgba(
 <div class="app">
   <aside class="side" id="sideNav">
     <div class="brand"><span class="brand-mark"><img src="logo.png" alt="DevelopTheOne"></span><span class="brand-word">DevelopThe<b>One</b></span></div>
-    <div class="me" id="meBox" onclick="showLogin()"><div class="av" id="meAv">?</div><div><div class="mn" id="meName">-</div><div class="mr" id="meRole"></div></div><span class="sw" id="meSwitch"></span></div>
+    <div class="me" id="meBox" onclick="authMeClick()"><div class="av" id="meAv">?</div><div><div class="mn" id="meName">-</div><div class="mr" id="meRole"></div></div><span class="sw" id="meSwitch"></span></div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot">
       <div class="langs" id="sideLangs"></div>
@@ -1270,7 +1270,7 @@ function migratePass(d){
  var n=oneTimePassReset(d);
  if(n)_passResetCount=n;
  var open=(d._team||[]).filter(function(m){return isAdminRole(m.role)&&!m.pass;}).length;
- if(open&&!_passResetCount&&!localStorage.getItem("dto_pass_nag_"+today())){
+ if(open&&!_passResetCount&&localStorage.getItem("dto_cloud_optout")==="1"&&!localStorage.getItem("dto_pass_nag_"+today())){
   localStorage.setItem("dto_pass_nag_"+today(),"1");
   setTimeout(function(){toast("🔓 "+open+" compte(s) admin sans mot de passe — protegez-les dans Equipe","bad");},1500);}}
 function logActivity(action,detail){(DB._log=DB._log||[]).unshift({ts:new Date().toISOString(),user:(DB&&DB._me)||"?",action:action,detail:detail||""});if(DB._log.length>400)DB._log.length=400;}
@@ -4361,8 +4361,8 @@ renderTeam=function(c){
   var pct=+m.commissionPct||0,gp=m.goal?Math.min(100,Math.round(month/m.goal*100)):0,id=m.id;
   h+='<div class="tm-card"><div class="tm-top"><span class="tm-av'+(isAdminRole(m.role)?' adm':'')+'">'+esc(_ini(m.name))+'</span><div class="tm-id"><div class="tm-name">'+esc(m.name)+'</div><div class="tm-role">'+esc(m.role||"Membre")+'</div></div>'
    +'<span class="btn ghost sm" onclick="walSelId(\''+id+'\')">Carte</span><span class="btn ghost sm" onclick="openEditTeam(\''+id+'\')">Modifier</span></div>'
-   +'<div class="tm-pass '+(m.pass?'on':'off')+'">'+(m.pass?IC.lock:IC.key)+'<span>'+(m.pass?'Mot de passe defini'+(m.passSetAt?' le '+esc(String(m.passSetAt).slice(0,10)):''):'Aucun mot de passe — choisi a la premiere connexion')+'</span>'
-   +'<span class="tm-link" onclick="resetMemberPass(\''+id+'\')">'+(m.pass?'Nouveau':'Generer')+'</span></div>'
+   +(authTestMode()?('<div class="tm-pass '+(m.pass?'on':'off')+'">'+(m.pass?IC.lock:IC.key)+'<span>'+(m.pass?'Mot de passe defini'+(m.passSetAt?' le '+esc(String(m.passSetAt).slice(0,10)):''):'Aucun mot de passe — choisi a la premiere connexion')+'</span>'
+   +'<span class="tm-link" onclick="resetMemberPass(\''+id+'\')">'+(m.pass?'Nouveau':'Generer')+'</span></div>'):accTeamLine(m,id))
    +'<div class="tm-rows">'
    +'<div><span>Signe ce mois</span><b>'+money(month)+'</b></div>'
    +(m.goal?'<div class="tm-goal"><div class="tm-bar"><i style="width:'+gp+'%"></i></div><span>'+gp+'% de '+money(m.goal)+'</span></div>':'')
@@ -4604,7 +4604,7 @@ function renderWallet(c){
  var m=walTarget(),own=m.name===DB._me,w=walletOf(m.name),pct=+m.commissionPct||0;
  var h='<div class="wal"><div class="wal-cardcol">'+mcCardHTML(m)+'<div class="wal-hint">Touchez ou cliquez la carte pour la retourner</div>'
   +'<div class="wal-acts"><span class="btn ghost sm" onclick="mcSave(\''+m.id+'\')">Enregistrer l\'image</span><span class="btn ghost sm" onclick="mcShare(\''+m.id+'\')">Partager</span><span class="btn ghost sm" onclick="mcPrint(\''+m.id+'\')">Imprimer</span>'
-  +(admin?'<span class="btn ghost sm" onclick="mcRegen(\''+m.id+'\')">Nouveau QR</span>':'')+'</div></div>';
+  +''+'</div></div>';
  h+='<div><div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div>'
   +'<div class="kpi-l" style="font-size:11px;letter-spacing:.08em;font-weight:650;color:var(--muted)">'+(own?'SOLDE DISPONIBLE':'SOLDE DE '+esc(mcDisplayName(m).toUpperCase()))+'</div>'
   +'<div class="wal-bal" id="walBal">'+Number(w.available).toLocaleString("fr-FR")+'<small>DA</small></div>'
@@ -4727,7 +4727,529 @@ var IC_CARD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 SYSTEMS.wallet={key:"wallet",icon:IC_CARD,intel:renderWallet};
 (function(){var g=GROUPS.filter(function(x){return x.lbl==="g_pilot";})[0];if(g&&g.items.indexOf("wallet")<0){var i=g.items.indexOf("dashboard");g.items.splice(i>=0?i+1:0,0,"wallet");}})();
 
-var APP_VERSION="5.70.0";
+/* ===================== v6.0 — CONNEXION SECURISEE (Supabase Auth) ===================== */
+/* Le serveur decide : compte Supabase (email + mot de passe) + approbation par un administrateur.
+   La base refuse toute lecture/ecriture des donnees CRM sans session d'un membre approuve.
+   Mode test (dto_cloud_optout=1, utilise par crm-smoke) : comportement local d'origine. */
+var AUTH_KEY="dto_auth",AUTH_FN="/functions/v1/crm-access";
+function authTestMode(){try{return localStorage.getItem("dto_cloud_optout")==="1";}catch(e){return false;}}
+function authGet(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||"null");}catch(e){return null;}}
+function authSet(s){try{if(s)localStorage.setItem(AUTH_KEY,JSON.stringify(s));else localStorage.removeItem(AUTH_KEY);}catch(e){}}
+function authUrl(){return (CLOUD_DEFAULT&&CLOUD_DEFAULT.url)||CLOUD.url;}
+function authKey(){return (CLOUD_DEFAULT&&CLOUD_DEFAULT.key)||CLOUD.key;}
+function authReq(path,opt){opt=opt||{};var s=authGet(),tok=opt.anon?authKey():((s&&s.at)||authKey());
+ return fetch(authUrl()+path,{method:opt.method||"POST",headers:{apikey:authKey(),Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:opt.body?JSON.stringify(opt.body):undefined})
+  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});});}
+function authFn(body){return authReq(AUTH_FN,{body:body});}
+function authStore(j,keepMember){var old=authGet()||{};var s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+((+j.expires_in||3600)*1000),
+ uid:(j.user&&j.user.id)||old.uid,email:(j.user&&j.user.email)||old.email,member:keepMember?old.member:null};authSet(s);return s;}
+
+/* les en-tetes cloud utilisent la session du membre, plus la cle publique */
+cloudHeaders=function(){var s=authGet();return {apikey:CLOUD.key,Authorization:"Bearer "+((s&&s.at)||CLOUD.key),"Content-Type":"application/json"};};
+var _cloudPull600=cloudPull,_cloudPush600=cloudPush;
+cloudPull=function(){if(!authTestMode()&&!(authGet()&&authGet().member&&authGet().member.approved))return;return _cloudPull600.apply(this,arguments);};
+cloudPush=function(){if(!authTestMode()&&!(authGet()&&authGet().member&&authGet().member.approved))return;return _cloudPush600.apply(this,arguments);};
+
+function authRefresh(force){var s=authGet();if(!s||!s.rt)return Promise.resolve(null);
+ if(!force&&s.exp-Date.now()>10*60*1000)return Promise.resolve(s);
+ return authReq("/auth/v1/token?grant_type=refresh_token",{anon:true,body:{refresh_token:s.rt}}).then(function(r){
+  if(r.ok&&r.j.access_token)return authStore(r.j,true);
+  if(r.status===400||r.status===401){authSignOut("expired");return null;}
+  return s;}).catch(function(){return s;});}
+function authMember(){var s=authGet();if(!s||!s.uid)return Promise.resolve(null);
+ return authReq("/rest/v1/crm_members?select=user_id,email,name,role,approved&user_id=eq."+encodeURIComponent(s.uid),{method:"GET"}).then(function(r){
+  if(!r.ok)throw new Error("net");return (r.j&&r.j[0])||null;});}
+/* applique l'identite approuvee : c'est le serveur qui dit qui on est */
+function authApply(m){var s=authGet();if(!s)return;s.member=m;authSet(s);
+ if(!m||!m.approved){DB._me=null;try{localStorage.removeItem("dto_me");}catch(e){}authRender(m?"pending":"nomember");return;}
+ DB._me=m.name;try{localStorage.setItem("dto_me",m.name);}catch(e){}
+ if(!(DB._team||[]).some(function(x){return x.name===m.name;})){/* la fiche arrivera avec la synchro */}
+ document.getElementById("loginOv").style.display="none";
+ try{refreshMe();buildNav();renderCurrent();cloudStart();refreshBell&&refreshBell();}catch(e){}
+ if(isAdmin())accLoad();}
+function authCheck(){return authRefresh(false).then(function(s){if(!s)return;return authMember().then(function(m){
+ var was=(authGet()||{}).member;authApply(m);
+ if(m&&!m.approved&&was&&was.approved)authRender("revoked");}).catch(function(){/* hors ligne : on garde l'acces en cache */});});}
+
+function authSignIn(email,pw){return authReq("/auth/v1/token?grant_type=password",{anon:true,body:{email:String(email||"").trim().toLowerCase(),password:String(pw||"")}})
+ .then(function(r){if(!r.ok||!r.j.access_token)return {error:r.status===400?"cred":"net"};authStore(r.j,false);return authMember().then(function(m){return {member:m};});});}
+function authSignOut(reason){var s=authGet();
+ try{if(s&&s.at)fetch(authUrl()+"/auth/v1/logout",{method:"POST",headers:{apikey:authKey(),Authorization:"Bearer "+s.at}}).catch(function(){});}catch(e){}
+ authSet(null);DB._me=null;
+ /* l'appareil ne garde aucune copie des donnees apres la deconnexion */
+ try{["dto_me","dto_crm_v3","dto_snaps"].forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+ try{if(typeof seed==="function"){DB=seed();DB._me=null;}}catch(e){}
+ authRender(reason||"signin");}
+
+/* ---------- ecran ---------- */
+var _authState="signin",_authMsg="";
+function authLegacy(show){["loginTitle","loginSub","loginUsers","loginHelp","loginPass"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=show?"":"none";});}
+function authBox(){var b=document.getElementById("authBox");if(!b){var inner=document.querySelector("#loginOv .lg-inner");if(!inner)return null;inner.insertAdjacentHTML("beforeend",'<div id="authBox"></div>');b=document.getElementById("authBox");}return b;}
+var EYE='<span class="lp-eye" onclick="authEye(this)" title="Afficher / masquer"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>';
+function authEye(el){var i=el.parentNode.querySelector("input");i.type=i.type==="password"?"text":"password";}
+function authRender(state,msg){if(authTestMode()&&state!=="force")return;
+ _authState=state==="force"?"signin":state;_authMsg=msg||"";
+ var ov=document.getElementById("loginOv");ov.style.display="flex";try{buildLangSwitchers();}catch(e){}
+ authLegacy(false);var b=authBox();if(!b)return;var s=authGet()||{},h="";
+ var head=function(t,sub){return '<h2 style="margin:0">'+t+'</h2><p class="lg-sub">'+sub+'</p>';};
+ var err=_authMsg?'<div class="lp-err" style="display:block">'+esc(_authMsg)+'</div>':'<div class="lp-err" id="authErr"></div>';
+ if(_authState==="signin"||_authState==="expired"){
+  h=head("Connexion",_authState==="expired"?"Votre session a expire. Reconnectez-vous.":"Entrez votre email et votre mot de passe.")
+  +'<div class="login-pass" style="display:flex"><div class="lp-lbl">Email</div><div class="lp-inwrap"><input id="authEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(s.email||"")+'" onkeydown="if(event.key===\'Enter\')authGo()"></div>'
+  +'<div class="lp-lbl">Mot de passe</div><div class="lp-inwrap"><input id="authPw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')authGo()">'+EYE+'</div>'
+  +err+'<button class="btn block" id="authBtn" onclick="authGo()">Se connecter</button>'
+  +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;margin-top:2px"><span class="lp-back" onclick="authRender(\'request\')">Demander un acces</span><span class="lp-back" onclick="authRender(\'forgot\')">Mot de passe oublie ?</span></div></div>';}
+ else if(_authState==="request"){
+  h=head("Demander un acces","Votre demande sera validee par un administrateur avant que vous puissiez entrer.")
+  +'<div class="login-pass" style="display:flex"><div class="lp-lbl">Votre nom</div><div class="lp-inwrap"><input id="reqName" autocomplete="name"></div>'
+  +'<div class="lp-lbl">Email</div><div class="lp-inwrap"><input id="reqEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'
+  +'<div class="lp-lbl">Mot de passe (8 caracteres minimum)</div><div class="lp-inwrap"><input id="reqPw" type="password" autocomplete="new-password" oninput="_lpMeter&&_lpMeter(this.value)">'+EYE+'</div>'
+  +'<div id="lpMeterBox"><div class="lp-meter"><i id="lpMeter"></i></div></div>'
+  +'<div class="lp-lbl">Confirmer le mot de passe</div><div class="lp-inwrap"><input id="reqPw2" type="password" autocomplete="new-password" onkeydown="if(event.key===\'Enter\')authRequest()"></div>'
+  +err+'<button class="btn block" id="authBtn" onclick="authRequest()">Envoyer la demande</button><span class="lp-back" onclick="authRender(\'signin\')">Retour a la connexion</span></div>';}
+ else if(_authState==="forgot"){
+  h=head("Mot de passe oublie","Pour votre securite, seul un administrateur peut vous attribuer un nouveau mot de passe.")
+  +'<div class="login-pass" style="display:flex"><div class="lp-msg" style="display:block">Demandez a votre responsable d\'ouvrir <b>Equipe</b> et de cliquer <b>Nouveau mot de passe</b> sur votre fiche. Il vous transmettra le nouveau mot de passe ; vous pourrez le changer ensuite depuis votre profil.</div>'
+  +'<span class="lp-back" onclick="authRender(\'signin\')">Retour a la connexion</span></div>';}
+ else if(_authState==="pending"||_authState==="sent"){
+  h=head(_authState==="sent"?"Demande envoyee":"En attente de validation","Un administrateur doit approuver votre acces. Vous pourrez entrer des que c\'est fait.")
+  +'<div class="login-pass" style="display:flex"><div class="lp-msg" style="display:block">Compte : <b>'+esc(s.email||_authMsg||"")+'</b></div>'
+  +'<button class="btn block" onclick="authRecheck()">Verifier a nouveau</button><span class="lp-back" onclick="authSignOut()">Utiliser un autre compte</span></div>';}
+ else if(_authState==="revoked"||_authState==="nomember"){
+  h=head("Acces non autorise","Ce compte n\'a pas (ou plus) acces au CRM. Contactez un administrateur.")
+  +'<div class="login-pass" style="display:flex"><span class="lp-back" onclick="authSignOut()">Utiliser un autre compte</span></div>';}
+ b.innerHTML=h;setTimeout(function(){var f=b.querySelector("input");if(f&&!f.value)f.focus();else{var p=document.getElementById("authPw");if(p)p.focus();}},60);}
+function authBusy(on,label){var bt=document.getElementById("authBtn");if(bt){bt.disabled=on;if(label)bt.textContent=label;}}
+function authErr(t){var e=document.getElementById("authErr");if(e){e.textContent=t;e.style.display="block";}}
+function authGo(){var em=(document.getElementById("authEmail")||{}).value||"",pw=(document.getElementById("authPw")||{}).value||"";
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em.trim()))return authErr("Entrez un email valide.");if(!pw)return authErr("Entrez votre mot de passe.");
+ authBusy(true,"Connexion...");
+ authSignIn(em,pw).then(function(r){authBusy(false,"Se connecter");
+  if(r.error)return authErr(r.error==="cred"?"Email ou mot de passe incorrect.":"Connexion impossible. Verifiez internet et reessayez.");
+  logActivity&&logActivity("login",em.trim().toLowerCase());authApply(r.member);})
+ .catch(function(){authBusy(false,"Se connecter");authErr("Connexion impossible. Verifiez internet et reessayez.");});}
+function authRequest(){var n=(document.getElementById("reqName")||{}).value||"",em=((document.getElementById("reqEmail")||{}).value||"").trim().toLowerCase(),
+ pw=(document.getElementById("reqPw")||{}).value||"",pw2=(document.getElementById("reqPw2")||{}).value||"";
+ if(n.trim().length<2)return authErr("Entrez votre nom.");
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em))return authErr("Entrez un email valide.");
+ if(pw.length<8)return authErr("Le mot de passe doit faire au moins 8 caracteres.");
+ if(pw!==pw2)return authErr("Les deux mots de passe ne correspondent pas.");
+ authBusy(true,"Envoi...");
+ authFn({action:"request",name:n.trim(),email:em,password:pw}).then(function(r){authBusy(false,"Envoyer la demande");
+  if(!r.ok){var c=r.j&&r.j.error;return authErr(c==="exists"?"Une demande existe deja pour cet email. Connectez-vous, ou contactez un administrateur.":c==="busy"?"Trop de demandes en attente. Reessayez plus tard.":"Demande impossible. Reessayez.");}
+  return authSignIn(em,pw).then(function(x){if(x.error){authRender("sent",em);return;}authApply(x.member);});})
+ .catch(function(){authBusy(false,"Envoyer la demande");authErr("Demande impossible. Verifiez internet.");});}
+function authRecheck(){authMember().then(function(m){authApply(m);if(m&&!m.approved)toast("Pas encore valide");}).catch(function(){toast("Hors ligne","bad");});}
+
+/* ---------- mon compte ---------- */
+function authMeClick(){if(authTestMode())return showLogin();var s=authGet();if(!s)return authRender("signin");
+ resetModal();editing=null;document.getElementById("modalTitle").textContent="Mon compte";document.getElementById("delBtn").style.display="none";document.getElementById("saveBtn").style.display="none";
+ document.getElementById("modalBody").innerHTML='<div class="lp-msg" style="display:block;margin-bottom:14px">Connecte en tant que <b>'+esc((s.member&&s.member.name)||"")+'</b><br><span style="font-family:var(--mono)">'+esc(s.email||"")+'</span></div>'
+  +'<div class="field"><label>Nouveau mot de passe</label><input id="acPw" type="password" autocomplete="new-password"></div><div class="field"><label>Confirmer</label><input id="acPw2" type="password" autocomplete="new-password"></div>'
+  +'<div id="acErr" style="color:var(--bad);font-size:12.5px;font-weight:600;min-height:16px"></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><span class="btn" onclick="authChangePw()">Changer mon mot de passe</span><span class="btn ghost" onclick="closeModal();authSignOut()">Se deconnecter</span></div>';
+ document.getElementById("overlay").classList.add("open");}
+function authChangePw(){var a=document.getElementById("acPw").value,b=document.getElementById("acPw2").value,e=document.getElementById("acErr");
+ if(a.length<8){e.textContent="8 caracteres minimum.";return;}if(a!==b){e.textContent="Les deux mots de passe ne correspondent pas.";return;}
+ authRefresh(false).then(function(){return authReq("/auth/v1/user",{method:"PUT",body:{password:a}});}).then(function(r){
+  if(!r.ok){e.textContent=(r.j&&/different/i.test(r.j.msg||r.j.message||""))?"Choisissez un mot de passe different de l'actuel.":"Changement impossible. Reessayez.";return;}
+  closeModal();toast("Mot de passe change");}).catch(function(){e.textContent="Hors ligne.";});}
+
+/* ---------- gestion des acces (administrateurs) ---------- */
+var _accList=null,_accErr="";
+function accLoad(){if(authTestMode()||!isAdmin())return Promise.resolve(_accList);
+ return authRefresh(false).then(function(){return authFn({action:"list"});}).then(function(r){if(r.ok){_accList=r.j.members||[];_accErr="";}else _accErr="Liste des acces indisponible ("+r.status+")";
+  try{refreshBell&&refreshBell();if(current==="team")renderCurrent();}catch(e){}return _accList;}).catch(function(){_accErr="Hors ligne";return _accList;});}
+function accByName(n){return (_accList||[]).filter(function(a){return a.approved&&a.name===n;})[0]||null;}
+function accCall(body,okMsg){return authRefresh(false).then(function(){return authFn(body);}).then(function(r){
+ if(!r.ok){toast(r.j&&r.j.error==="self"?"Vous ne pouvez pas retirer votre propre acces":"Action refusee ("+((r.j&&r.j.error)||r.status)+")","bad");return false;}
+ if(okMsg)toast(okMsg);logActivity("security",body.action+" "+(body.name||body.user_id||""));return accLoad().then(function(){return true;});});}
+function accApprove(uid){var sel=document.getElementById("accSel-"+uid),v=sel?sel.value:"";var req=(_accList||[]).filter(function(a){return a.user_id===uid;})[0];if(!req)return;
+ var name=v,teamRole="";
+ if(v==="__new__"){var r=document.getElementById("accRole-"+uid);teamRole=r?r.value:"Setter";name=req.name;
+  if((DB._team||[]).some(function(x){return normName(x.name)===normName(name);}))name=req.name+" ("+req.email.split("@")[0]+")";
+  pushUndo("Nouveau membre "+name,["_team"]);DB._team.push({id:uid,name:name,role:teamRole,goal:0,commissionPct:isAdminRole(teamRole)?0:10});save();}
+ var tm=(DB._team||[]).filter(function(x){return x.name===name;})[0];if(!tm)return toast("Choisissez la fiche de l'equipe","bad");
+ if((_accList||[]).some(function(a){return a.approved&&a.name===name&&a.user_id!==uid;})&&!confirm(name+" a deja un acces actif avec un autre email. Continuer ?"))return;
+ accCall({action:"approve",user_id:uid,name:name,role:isAdminRole(tm.role)?"admin":"member"},"Acces valide pour "+name);}
+function accRevoke(uid,n){if(!confirm("Retirer l'acces de "+n+" ?\n\nIl ne pourra plus entrer ni voir les donnees. Vous pourrez le retablir."))return;accCall({action:"revoke",user_id:uid},"Acces retire");}
+function accRestore(uid){var a=(_accList||[]).filter(function(x){return x.user_id===uid;})[0];if(!a)return;var tm=(DB._team||[]).filter(function(x){return x.name===a.name;})[0];
+ accCall({action:"approve",user_id:uid,name:a.name,role:tm&&isAdminRole(tm.role)?"admin":"member"},"Acces retabli");}
+function accRemove(uid,email){if(!confirm("Supprimer definitivement la demande / le compte "+email+" ?"))return;accCall({action:"remove",user_id:uid},"Compte supprime");}
+function accSetPw(uid,n){var p=genPass()+genPass().slice(0,2);if(!confirm("Donner un nouveau mot de passe a "+n+" ?\n\nL'ancien cessera de fonctionner immediatement."))return;
+ var em=((_accList||[]).filter(function(a){return a.user_id===uid;})[0]||{}).email||"";accCall({action:"set_password",user_id:uid,password:p}).then(function(ok){if(ok)showPassCard(n+(em?" — "+em:""),p);});}
+function accTeamLine(m,id){if(authTestMode()||!_accList)return '';
+ var a=accByName(m.name);
+ if(a)return '<div class="tm-pass on">'+IC.lock+'<span>Acces actif · '+esc(a.email)+'</span><span class="tm-link" onclick="accSetPw(\''+a.user_id+'\','+JSON.stringify(m.name).replace(/"/g,"&quot;")+')">Nouveau mot de passe</span><span class="tm-link" style="color:var(--bad)" onclick="accRevoke(\''+a.user_id+'\','+JSON.stringify(m.name).replace(/"/g,"&quot;")+')">Retirer</span></div>';
+ return '<div class="tm-pass off">'+IC.key+'<span>Aucun acces — '+esc(mcDisplayName?mcDisplayName(m):m.name)+' doit faire « Demander un acces » sur l\'ecran de connexion</span></div>';}
+function accPanel(){if(authTestMode()||!isAdmin())return "";
+ if(!_accList){accLoad();return '<div class="panel"><h3><span class="dot"></span>Acces au CRM</h3><div class="wal-sub">'+(_accErr||"Chargement...")+'</div></div>';}
+ var pend=_accList.filter(function(a){return !a.approved&&!a.approved_at;}),off=_accList.filter(function(a){return !a.approved&&a.approved_at;});
+ var opts=function(uid,req){var used={};_accList.forEach(function(a){if(a.approved)used[a.name]=1;});
+  return '<select id="accSel-'+uid+'" onchange="var r=document.getElementById(\'accRole-'+uid+'\');if(r)r.style.display=this.value===\'__new__\'?\'\':\'none\'">'
+  +(DB._team||[]).map(function(t){return '<option value="'+esc(t.name)+'"'+(normName(t.name)===normName(req.name)?' selected':'')+'>'+esc(t.name)+(used[t.name]?' (a deja un acces)':'')+'</option>';}).join("")
+  +'<option value="__new__"'+((DB._team||[]).some(function(t){return normName(t.name)===normName(req.name);})?'':' selected')+'>+ Nouveau membre : '+esc(req.name)+'</option></select>'
+  +'<select id="accRole-'+uid+'" style="'+((DB._team||[]).some(function(t){return normName(t.name)===normName(req.name);})?'display:none':'')+'">'+["Setter","Closer","Chef de projet","Designer","Developpeur","Membre","CEO"].map(function(r){return '<option>'+r+'</option>';}).join("")+'</select>';};
+ var h='<div class="panel"><h3><span class="dot"></span>Acces au CRM</h3><p class="wal-sub" style="margin:0 0 10px">Seules les personnes validees ici peuvent entrer. Chacun se connecte avec son email et son mot de passe ; la base refuse tout le reste.</p>';
+ h+=pend.length?pend.map(function(a){var d=new Date(a.requested_at);return '<div class="wal-row" style="flex-wrap:wrap"><div class="meta" style="min-width:200px"><b>'+esc(a.name)+'</b> · <span style="font-family:var(--mono)">'+esc(a.email)+'</span><br>Demande le '+esc(isNaN(d)?"":d.toLocaleString("fr-FR"))+'</div>'
+  +'<div class="field" style="margin:0;display:flex;gap:6px;flex-wrap:wrap">'+opts(a.user_id,a)+'</div><span class="btn sm" onclick="accApprove(\''+a.user_id+'\')">Valider</span><span class="btn ghost sm" onclick="accRemove(\''+a.user_id+'\',\''+esc(a.email)+'\')">Refuser</span></div>';}).join("")
+  :'<div class="wal-sub" style="padding:6px 0">Aucune demande en attente. Vos collaborateurs cliquent « Demander un acces » sur l\'ecran de connexion.</div>';
+ if(off.length)h+='<div class="wal-sub" style="margin-top:12px;font-weight:600">Acces retires</div>'+off.map(function(a){return '<div class="wal-row"><div class="meta"><b>'+esc(a.name)+'</b> · '+esc(a.email)+'</div><span class="btn ghost sm" onclick="accRestore(\''+a.user_id+'\')">Retablir</span><span class="btn ghost sm" onclick="accRemove(\''+a.user_id+'\',\''+esc(a.email)+'\')">Supprimer</span></div>';}).join("");
+ return h+'</div>';}
+var _renderTeam600=renderTeam;
+renderTeam=function(c){var r=_renderTeam600.apply(this,arguments);try{var p=accPanel();if(p)c.insertAdjacentHTML("afterbegin",p);}catch(e){}return r;};
+/* plus de mot de passe local dans la fiche : il est gere par le serveur */
+var _openEditTeam600=openEditTeam;
+openEditTeam=function(id){var r=_openEditTeam600.apply(this,arguments);if(!authTestMode()){var f=document.getElementById("f_pass");if(f){var fl=f.closest(".field");if(fl)fl.remove();}}return r;};
+var _gsItems600=gsItems;
+gsItems=function(){var it=_gsItems600.apply(this,arguments);if(authTestMode()||!_accList)return it;
+ var ok=_accList.filter(function(a){return a.approved;}).length,pend=_accList.filter(function(a){return !a.approved&&!a.approved_at;}).length;
+ it[0]={t:"Donner l'acces a l'equipe",d:pend?pend+" demande(s) a valider dans Equipe.":ok+" personne(s) ont un acces. Les autres font « Demander un acces ».",done:!pend&&ok>=2,go:"go('team')"};return it;};
+var _alerts600=computeAlerts;
+computeAlerts=function(){var a=_alerts600.apply(this,arguments);try{if(!authTestMode()&&isAdmin()&&_accList){var n=_accList.filter(function(x){return !x.approved&&!x.approved_at;}).length;if(n)a.unshift({icon:"🔐",txt:n+" demande(s) d'acces a valider",go:"team"});}}catch(e){}return a;};
+var _tourSteps600=tourSteps;
+tourSteps=function(){var s=_tourSteps600.apply(this,arguments);s.forEach(function(x){if(/Equipe et securite/.test(x.t))x.x="Chaque personne se connecte avec son email et son mot de passe. Vous validez les demandes d'acces dans Equipe, et vous pouvez retirer un acces ou donner un nouveau mot de passe a tout moment.";});return s;};
+/* la carte ouvre simplement le CRM : la connexion se fait par email + mot de passe */
+mcURL=function(m){return HOSTED_BASE_URL;};
+mcCardLogin=function(){return "same";};
+
+/* l'ancien ecran (choix du profil) n'existe plus hors mode test */
+var _showLogin600=showLogin,_logoutMe600=logoutMe;
+showLogin=function(){if(authTestMode())return _showLogin600.apply(this,arguments);authRender(_authState||"signin");};
+logoutMe=function(){if(authTestMode())return _logoutMe600.apply(this,arguments);authSignOut();};
+
+/* ---------- demarrage ---------- */
+function authBoot(){
+ if(authTestMode()){if(DB._me&&(DB._team||[]).some(function(m){return m.name===DB._me;}))document.getElementById("loginOv").style.display="none";else showLogin();return;}
+ if(!CLOUD.on||!CLOUD.url){CLOUD={on:true,url:CLOUD_DEFAULT.url,key:CLOUD_DEFAULT.key};try{localStorage.setItem("dto_cloud",JSON.stringify(CLOUD));}catch(e){}}
+ var s=authGet();
+ if(!s){DB._me=null;authRender("signin");return;}
+ if(s.member&&s.member.approved){DB._me=s.member.name;document.getElementById("loginOv").style.display="none";try{refreshMe();buildNav();renderCurrent();}catch(e){}}
+ else authRender("pending");
+ authCheck();}
+setInterval(function(){if(!authTestMode()&&authGet())authCheck();},5*60*1000);
+
+/* ===================== v6.1 — FICHES DE L'EQUIPE DE VENTE ===================== */
+/* 3 fiches sur le meme prospect : commercial -> sales manager -> chef de projet.
+   Chaque personne remplit sa fiche puis passe le prospect a la suivante. */
+var TS_DOCS={rep:"https://claude.ai/artifact/D1AA27ns3vbWwLxQBG9WaR",mgr:"https://claude.ai/artifact/XKNBiACKWgPaRgfsY8uGv7",pm:"https://claude.ai/artifact/GThi76cij3MSaLgYL6oBUj"};
+var TS_TX={
+ fr:{page:"Equipe de vente",pageS:"Commercial → Sales manager → Chef de projet",rep:"Commercial",mgr:"Sales manager",pm:"Chef de projet",won:"Gagne",lost:"Perdu",
+  newp:"Nouveau prospect",mine:"Mes fiches",all:"Toutes",addRep:"Ajouter un commercial",script:"Ouvrir le script",back:"Retour",
+  sResearch:"1. Recherche (avant d'appeler)",sCall:"2. L'appel",sBook:"3. Le rendez-vous",
+  name:"Nom du gerant",business:"Entreprise",phone:"Telephone",wa:"WhatsApp",city:"Ville",trade:"Metier",maps:"Lien Google Maps",social:"Facebook / Instagram",
+  search:"Recherche utilisee (ex. dentiste Oran)",top3:"Dans le top 3 ?",comp:"Concurrent",reviews:"Nombre d'avis",unans:"Avis sans reponse",photos:"Photos correctes",hours:"Horaires corrects",site:"Lien du site present",lastPost:"Dernier post",msgAns:"Messages repondus",
+  obs:"L'observation (obligatoire)",pos:"Un detail positif vrai",q1:"Situation : les nouveaux clients viennent comme il veut ? (ses mots)",q2:"Objectif : combien de clients en plus par mois ? (ses mots)",q3:"Decision : il decide seul ou avec un associe ? (ses mots)",
+  worth:"Ca vaut un rendez-vous",notWorth:"Pas encore : il faut ses 3 reponses",objs:"Objections entendues",outcome:"Resultat de l'appel",gk:"Barrage : nom de la personne",gkWhen:"Creneau pour rappeler",
+  mDate:"Date",mTime:"Heure",mPlace:"Lieu",office:"Bureau",premises:"Chez lui",video:"Video",link:"Lien Google Meet",dm:"Le decideur sera present",partner:"Nom de l'associe",
+  sC:"C — Clarifier",sL:"L — Nommer le probleme",sO:"O — Ce qu'il a deja essaye",sI:"Insister : cout, urgence",sDef:"La definition du probleme",sSol:"Rendez-vous solution",
+  whyCame:"Pourquoi il a accepte le rendez-vous (ses mots)",cpm:"Nouveaux clients par mois",from:"D'ou ils viennent",basket:"Panier moyen par client (DA)",returns:"Frequence de retour d'un client",staff:"Personnel",waWho:"Qui repond sur WhatsApp",
+  goal:"La chose a changer en 6 mois",extra:"Clients en plus voulus par mois",whyMatters:"Pourquoi c'est important pour lui",whyNow:"Pourquoi maintenant",
+  shot:"Capture montree au client",react:"Sa reaction (ses mots)",label:"La phrase du probleme",draft:"Rediger depuis ses mots",said:"Il a dit « oui, c'est ca »",
+  tried:"Ce qu'il a essaye",cost:"Combien ca a coute",how:"Comment ca s'est passe",whyFail:"Pourquoi ca a rate (selon lui)",addRow:"+ Ajouter",allTried:"C'est tout",
+  cMonth:"Cout d'attendre / mois",cYear:"Cout d'attendre / an",beyond:"Cout au-dela de l'argent",future:"Dans 6 mois / 1 an si rien ne change",urg:"Urgence (1 a 10)",urgWhy:"Sa raison (ses mots)",
+  urgLow:"Urgence 5 ou moins : pas pret. Fixez une date de relance et passez-le en Perdu (Relance).",agreed:"Le client est d'accord avec cette definition",sendWa:"Envoyer sur WhatsApp",
+  today:"Aujourd'hui",tGoal:"L'objectif",tMatters:"Pourquoi c'est important",tNow:"Pourquoi maintenant",tBlocks:"Ce qui le bloque",tTried:"Deja essaye",tWait:"Cout d'attendre",tUrg:"Urgence",tWho:"Qui decide",
+  sPlan:"Le plan",sPrice:"Le prix",sObj:"Objections",sClose:"Resultat",heSaid:"Il a dit",weDo:"On fait",sees:"Ce qu'il verra",promise:"Ce qu'on promet",promiseHint:"« parmi les 3 premiers sur [mots-cles] », rapport mensuel. Jamais « n°1 ».",
+  no1:"Attention : on ne promet jamais « n°1 » ni « garanti ».",optA:"Option 1",optB:"Option 2 (recommandee)",chosen:"Option choisie",
+  outWon:"Gagne",outLost:"Perdu",outPartner:"RDV avec l'associe (48 h)",outFollow:"Relance",amount:"Montant (DA)",paid:"Paiement",paidNow:"Paye pendant le RDV",paidDate:"Date de paiement fixee",
+  kickoff:"Date du kick-off",refs:"Recommandations (un nom par ligne)",
+  handTo:"Passer a",hand:"Passer la fiche",handDone:"Fiche passee a",markLost:"Marquer perdu",reason:"Raison reelle",reasonTxt:"Precisions",
+  need:"A completer avant de passer :",saved:"Enregistre",createdRefs:"prospect(s) cree(s) depuis les recommandations",
+  complete:"Complet",incomplete:"Incomplet",noLeads:"Aucune fiche ici. Creez un prospect avec « Nouveau prospect ».",from2:"de",newH:"Nouveau",
+  rStep:"Etape",rAssigned:"Responsable",yes:"Oui",no:"Non",read:"Lecture seule"},
+ en:{page:"Sales team",pageS:"Sales rep → Sales manager → Project manager",rep:"Sales rep",mgr:"Sales manager",pm:"Project manager",won:"Won",lost:"Lost",
+  newp:"New prospect",mine:"My sheets",all:"All",addRep:"Add a sales rep",script:"Open the script",back:"Back",
+  sResearch:"1. Research (before calling)",sCall:"2. The call",sBook:"3. The meeting",
+  name:"Owner's name",business:"Business",phone:"Phone",wa:"WhatsApp",city:"City",trade:"Trade",maps:"Google Maps link",social:"Facebook / Instagram",
+  search:"Search used (e.g. dentiste Oran)",top3:"In the top 3?",comp:"Competitor",reviews:"Number of reviews",unans:"Unanswered reviews",photos:"Photos OK",hours:"Opening hours correct",site:"Website link present",lastPost:"Last post",msgAns:"Messages answered",
+  obs:"The observation (required)",pos:"A true positive detail",q1:"Situation: are new clients coming as he wants? (his words)",q2:"Goal: how many extra clients per month? (his words)",q3:"Decision: alone or with a partner? (his words)",
+  worth:"Worth a meeting",notWorth:"Not yet: you need his 3 answers",objs:"Objections heard",outcome:"Call outcome",gk:"Gatekeeper: person's name",gkWhen:"Time slot to call back",
+  mDate:"Date",mTime:"Time",mPlace:"Place",office:"Office",premises:"Their premises",video:"Video",link:"Google Meet link",dm:"Decision-maker attending",partner:"Partner's name",
+  sC:"C — Clarify",sL:"L — Label the problem",sO:"O — What he already tried",sI:"Insist: cost, urgency",sDef:"The problem definition",sSol:"Solution meeting",
+  whyCame:"Why he accepted the meeting (his words)",cpm:"New clients per month",from:"Where they come from",basket:"Average basket per client (DA)",returns:"How often a client returns",staff:"Staff",waWho:"Who answers WhatsApp",
+  goal:"The one thing to change in 6 months",extra:"Extra clients wanted per month",whyMatters:"Why it matters to him",whyNow:"Why now",
+  shot:"Showed the screenshot",react:"His reaction (his words)",label:"The problem sentence",draft:"Draft from his words",said:"He said \"oui, c'est ça\"",
+  tried:"What he tried",cost:"What it cost",how:"How it went",whyFail:"Why it failed (his view)",addRow:"+ Add",allTried:"That's all",
+  cMonth:"Cost of waiting / month",cYear:"Cost of waiting / year",beyond:"Cost beyond money",future:"In 6 months / 1 year if nothing changes",urg:"Urgency (1 to 10)",urgWhy:"His reason (his words)",
+  urgLow:"Urgency 5 or less: not ready. Set a follow-up date and mark him Lost (Follow-up).",agreed:"The client agrees with this definition",sendWa:"Send on WhatsApp",
+  today:"Today",tGoal:"The goal",tMatters:"Why it matters",tNow:"Why now",tBlocks:"What blocks him",tTried:"Already tried",tWait:"Cost of waiting",tUrg:"Urgency",tWho:"Who decides",
+  sPlan:"The plan",sPrice:"The price",sObj:"Objections",sClose:"Outcome",heSaid:"He said",weDo:"We do",sees:"What he will see",promise:"What we promise",promiseHint:"\"parmi les 3 premiers sur [keywords]\", monthly report. Never \"n°1\".",
+  no1:"Careful: we never promise \"n°1\" or \"guaranteed\".",optA:"Option 1",optB:"Option 2 (recommended)",chosen:"Option chosen",
+  outWon:"Won",outLost:"Lost",outPartner:"Partner meeting (48 h)",outFollow:"Follow-up",amount:"Amount (DA)",paid:"Payment",paidNow:"Paid in the meeting",paidDate:"Fixed payment date",
+  kickoff:"Kick-off date",refs:"Referrals (one name per line)",
+  handTo:"Hand over to",hand:"Hand over",handDone:"Handed over to",markLost:"Mark lost",reason:"Real reason",reasonTxt:"Details",
+  need:"Fill in before handing over:",saved:"Saved",createdRefs:"prospect(s) created from referrals",
+  complete:"Complete",incomplete:"Incomplete",noLeads:"No sheets here. Create one with \"New prospect\".",from2:"from",newH:"New",
+  rStep:"Step",rAssigned:"Owner",yes:"Yes",no:"No",read:"Read only"},
+ ar:{page:"فريق المبيعات",pageS:"مندوب المبيعات ← مدير المبيعات ← مدير المشروع",rep:"مندوب المبيعات",mgr:"مدير المبيعات",pm:"مدير المشروع",won:"تم الفوز",lost:"خسارة",
+  newp:"عميل محتمل جديد",mine:"ملفاتي",all:"الكل",addRep:"إضافة مندوب مبيعات",script:"فتح السكريبت",back:"رجوع",
+  sResearch:"1. البحث (قبل الاتصال)",sCall:"2. المكالمة",sBook:"3. الموعد",
+  name:"اسم صاحب النشاط",business:"النشاط",phone:"الهاتف",wa:"واتساب",city:"المدينة",trade:"المهنة",maps:"رابط خرائط جوجل",social:"فيسبوك / إنستغرام",
+  search:"البحث المستعمل (مثلا dentiste Oran)",top3:"ضمن الثلاثة الأوائل؟",comp:"منافس",reviews:"عدد التقييمات",unans:"تقييمات بلا رد",photos:"الصور جيدة",hours:"ساعات العمل صحيحة",site:"رابط الموقع موجود",lastPost:"آخر منشور",msgAns:"الرد على الرسائل",
+  obs:"الملاحظة (إجبارية)",pos:"تفصيل إيجابي حقيقي",q1:"الوضع: هل يأتي الزبائن الجدد كما يريد؟ (بكلماته)",q2:"الهدف: كم زبونا إضافيا في الشهر؟ (بكلماته)",q3:"القرار: وحده أم مع شريك؟ (بكلماته)",
+  worth:"يستحق موعدا",notWorth:"ليس بعد: تحتاج أجوبته الثلاثة",objs:"الاعتراضات المسموعة",outcome:"نتيجة المكالمة",gk:"الحاجز: اسم الشخص",gkWhen:"وقت إعادة الاتصال",
+  mDate:"التاريخ",mTime:"الساعة",mPlace:"المكان",office:"المكتب",premises:"عنده",video:"فيديو",link:"رابط Google Meet",dm:"صاحب القرار سيحضر",partner:"اسم الشريك",
+  sC:"C — التوضيح",sL:"L — تسمية المشكلة",sO:"O — ما جربه من قبل",sI:"الإصرار: التكلفة والاستعجال",sDef:"تعريف المشكلة",sSol:"موعد الحل",
+  whyCame:"لماذا قبل الموعد (بكلماته)",cpm:"الزبائن الجدد في الشهر",from:"من أين يأتون",basket:"متوسط ما يدفعه الزبون (دج)",returns:"كم مرة يعود الزبون",staff:"العمال",waWho:"من يرد على واتساب",
+  goal:"الشيء الذي يريد تغييره في 6 أشهر",extra:"الزبائن الإضافيون المطلوبون شهريا",whyMatters:"لماذا يهمه ذلك",whyNow:"لماذا الآن",
+  shot:"عرض لقطة الشاشة",react:"رد فعله (بكلماته)",label:"جملة المشكلة",draft:"صياغة من كلماته",said:"قال « oui, c'est ça »",
+  tried:"ما جربه",cost:"كم كلف",how:"كيف كانت النتيجة",whyFail:"لماذا فشل (حسب رأيه)",addRow:"+ إضافة",allTried:"هذا كل شيء",
+  cMonth:"تكلفة الانتظار / شهر",cYear:"تكلفة الانتظار / سنة",beyond:"التكلفة غير المالية",future:"بعد 6 أشهر / سنة إذا لم يتغير شيء",urg:"الاستعجال (1 إلى 10)",urgWhy:"سببه (بكلماته)",
+  urgLow:"الاستعجال 5 أو أقل: غير جاهز. حدد موعد متابعة وسجله خسارة (متابعة).",agreed:"الزبون موافق على هذا التعريف",sendWa:"إرسال على واتساب",
+  today:"اليوم",tGoal:"الهدف",tMatters:"لماذا يهمه",tNow:"لماذا الآن",tBlocks:"ما يعيقه",tTried:"ما جربه",tWait:"تكلفة الانتظار",tUrg:"الاستعجال",tWho:"من يقرر",
+  sPlan:"الخطة",sPrice:"السعر",sObj:"الاعتراضات",sClose:"النتيجة",heSaid:"قال",weDo:"نقوم بـ",sees:"ما سيراه",promise:"ما نعد به",promiseHint:"« parmi les 3 premiers sur [كلمات مفتاحية] »، تقرير شهري. أبدا « n°1 ».",
+  no1:"انتبه: لا نعد أبدا بـ « n°1 » ولا بـ « garanti ».",optA:"الخيار 1",optB:"الخيار 2 (الموصى به)",chosen:"الخيار المختار",
+  outWon:"تم الفوز",outLost:"خسارة",outPartner:"موعد مع الشريك (48 ساعة)",outFollow:"متابعة",amount:"المبلغ (دج)",paid:"الدفع",paidNow:"دفع خلال الموعد",paidDate:"تاريخ دفع محدد",
+  kickoff:"تاريخ الانطلاق",refs:"التوصيات (اسم في كل سطر)",
+  handTo:"تحويل إلى",hand:"تحويل الملف",handDone:"تم التحويل إلى",markLost:"تسجيل خسارة",reason:"السبب الحقيقي",reasonTxt:"تفاصيل",
+  need:"أكمل قبل التحويل:",saved:"تم الحفظ",createdRefs:"عميل محتمل أنشئ من التوصيات",
+  complete:"مكتمل",incomplete:"غير مكتمل",noLeads:"لا توجد ملفات هنا. أنشئ واحدا بـ « عميل محتمل جديد ».",from2:"من",newH:"جديد",
+  rStep:"المرحلة",rAssigned:"المسؤول",yes:"نعم",no:"لا",read:"قراءة فقط"}};
+function tt(k){var L=TS_TX[curLang]||TS_TX.fr;return L[k]!=null?L[k]:(TS_TX.fr[k]!=null?TS_TX.fr[k]:k);}
+["fr","en","ar"].forEach(function(l){LANG[l].team3=TS_TX[l].page;LANG[l].team3S=TS_TX[l].pageS;});
+
+var TS_OUTCOMES=["noans","gate","notint","follow","booked","dnc"];
+var TS_OUT_TX={fr:{noans:"Pas de reponse",gate:"Barrage",notint:"Joint, pas interesse",follow:"Joint, a relancer",booked:"RDV pris",dnc:"Ne plus appeler"},
+ en:{noans:"No answer",gate:"Gatekeeper",notint:"Reached, not interested",follow:"Reached, follow-up",booked:"Meeting booked",dnc:"Do not call"},
+ ar:{noans:"لا رد",gate:"حاجز",notint:"تم الوصول، غير مهتم",follow:"تم الوصول، متابعة",booked:"تم حجز موعد",dnc:"لا تتصل مجددا"}};
+var TS_REP_OBJ=["Ma 3andich wa9t","Ab3atli f WhatsApp","3andna deja wa7ed","Ma n7tajch","Ch7al tkallef ?","Chkoun 3tak numero ?","Ma t3ayetlich"];
+var TS_PM_OBJ=["Ghali","Nkhammem","Ma n3arfkomch","Partenaire / associe","Ma 3andich wa9t","Ancienne agence","Concurrent moins cher","Garantie n°1"];
+var TS_LOST=["Pas interesse","Pas de vrai objectif","Urgence ≤ 5","Le decideur ne vient pas","Pas notre force","Prix","Confiance","Timing","A choisi un concurrent","Absent x2","Relance","Autre"];
+var TS_OFFERS=[{n:"SEO 6 mois",p:110000},{n:"SEO 12 mois",p:90000,rec:1}];
+
+/* ---------- roles ---------- */
+function tsRole(name){var m=(DB._team||[]).filter(function(x){return x.name===name;})[0];if(!m)return "";var r=String(m.role||"").toLowerCase();
+ if(isAdminRole(m.role))return "owner";if(/chef de projet|project|pm\b/.test(r))return "pm";if(/manag/.test(r))return "mgr";return "rep";}
+function tsMyRole(){return tsRole(DB._me);}
+function tsPeople(role){var t=DB._team||[],n=function(m){return m.name;};if(!role)return t.map(n);return t.filter(function(m){return tsRole(m.name)===role;}).map(n).concat(role!=="rep"?t.filter(function(m){return tsRole(m.name)==="owner";}).map(n):[]);}
+function tsStep(l){return l.tsStep||(l.status==="Gagne"?"won":l.status==="Perdu"?"lost":"rep");}
+function tsSheet(l,k){if(!l.ts)l.ts={};if(!l.ts[k])l.ts[k]={};return l.ts[k];}
+function tsCanSee(l){var r=tsMyRole();if(r==="owner")return true;if(l.assignee===DB._me)return true;
+ if(r==="mgr"&&["rep","mgr"].indexOf(tsStep(l))>=0&&tsRole(l.assignee)==="rep")return true;
+ return (l.tsHand||[]).some(function(h){return h.from===DB._me||h.to===DB._me;});}
+function tsCanEdit(l){return tsMyRole()==="owner"||l.assignee===DB._me;}
+
+/* ---------- regles pour passer la fiche ---------- */
+function tsMissing(l,step){var s=tsSheet(l,step),m=[];
+ if(step==="rep"){if(!(s.obs||"").trim())m.push(tt("obs"));["q1","q2","q3"].forEach(function(k){if(!(s[k]||"").trim())m.push(tt(k).split(":")[0]);});
+  if(!s.mDate)m.push(tt("mDate"));if(!s.mTime)m.push(tt("mTime"));if(!s.mPlace)m.push(tt("mPlace"));if(s.dm!=="yes")m.push(tt("dm"));}
+ if(step==="mgr"){if(!s.said)m.push(tt("said"));if(!(+s.urg>5))m.push(tt("urg")+" > 5");if(!s.agreed)m.push(tt("agreed"));if(!s.sDate)m.push(tt("sSol")+" — "+tt("mDate"));}
+ return m;}
+function tsWait(s){var b=+s.basket||0,e=+s.extra||0;return {m:b*e,y:b*e*12};}
+function tsDef(l){var r=tsSheet(l,"rep"),s=tsSheet(l,"mgr"),w=tsWait(s);
+ return [[tt("today"),[s.cpm?s.cpm+" clients/mois":"",s.from].filter(Boolean).join(" — ")||r.q1||""],
+  [tt("tGoal"),[s.goal,s.extra?"+"+s.extra+" clients/mois":""].filter(Boolean).join(" — ")||r.q2||""],
+  [tt("tMatters"),s.whyMatters||""],[tt("tNow"),s.whyNow||""],[tt("tBlocks"),s.label||""],
+  [tt("tTried"),(s.tries||[]).filter(function(x){return x.what;}).map(function(x){return x.what+(x.cost?" ("+x.cost+")":"")+(x.why?" — "+x.why:"");}).join(" ; ")],
+  [tt("tWait"),w.m?money(w.m)+" / mois · "+money(w.y)+" / an":""],[tt("tUrg"),s.urg?s.urg+"/10"+(s.urgWhy?" — « "+s.urgWhy+" »":""):""],
+  [tt("tWho"),[l.name,r.partner].filter(Boolean).join(" + ")]];}
+
+/* ---------- etat de l'ecran ---------- */
+var _tsOpen=null,_tsFilter="mine",_tsLost=false,_tsMsg="";
+function tsLead(id){return (DB.leads||[]).filter(function(l){return l.id===id;})[0];}
+function tsOpen(id){_tsOpen=id;_tsLost=false;_tsMsg="";var l=tsLead(id);if(l&&l.tsNew===DB._me){delete l.tsNew;save();}renderCurrent();try{document.getElementById("content").scrollTop=0;window.scrollTo(0,0);}catch(e){}}
+function tsClose(){_tsOpen=null;renderCurrent();}
+/* enregistrement automatique de chaque champ */
+var _tsT=null;
+function tsSet(id,step,key,val){var l=tsLead(id);if(!l||!tsCanEdit(l))return;tsSheet(l,step)[key]=val;l.updatedAt=today();
+ if(step==="rep"){if(key==="name"||key==="business"||key==="phone"||key==="city")l[key]=val;if(key==="trade")l.niche=val;}
+ clearTimeout(_tsT);_tsT=setTimeout(function(){save();},400);}
+function tsSetR(id,step,key,val){tsSet(id,step,key,val);clearTimeout(_tsT);save();renderCurrent();}
+function tsRow(id,i,key,val){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var s=tsSheet(l,"mgr");s.tries=s.tries||[];s.tries[i]=s.tries[i]||{};s.tries[i][key]=val;clearTimeout(_tsT);_tsT=setTimeout(function(){save();},400);}
+function tsAddRow(id,kind){var l=tsLead(id);if(!l||!tsCanEdit(l))return;if(kind==="try"){var s=tsSheet(l,"mgr");(s.tries=s.tries||[]).push({});}else{var p=tsSheet(l,"pm");(p.plan=p.plan||[]).push({});}save();renderCurrent();}
+function tsPlan(id,i,key,val){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var p=tsSheet(l,"pm");p.plan=p.plan||[];p.plan[i]=p.plan[i]||{};p.plan[i][key]=val;clearTimeout(_tsT);_tsT=setTimeout(function(){save();},400);}
+function tsToggle(id,step,key,item){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var s=tsSheet(l,step),a=s[key]=s[key]||[];var i=a.indexOf(item);if(i>=0)a.splice(i,1);else a.push(item);save();renderCurrent();}
+function tsDraftLabel(id){var l=tsLead(id);if(!l)return;var r=tsSheet(l,"rep"),s=tsSheet(l,"mgr");
+ var a=(s.cpm?s.cpm+" clients/mois":"")||r.q1||"[aujourd'hui]",b=s.goal||r.q2||"[objectif]",c=s.whyMatters||"[pourquoi]";
+ s.label="Lyoum "+a+". T7ab tousel l "+b+", 3la khater "+c+". W l'mochkla machi l'khedma ta3ek — l'mochkla hiya [ce qui bloque].";save();renderCurrent();}
+
+/* ---------- creation, passage, perte ---------- */
+function tsNew(){var me=DB._me||"";var l={id:uid(),name:"",business:"",phone:"",city:"",status:"Nouveau",assignee:me,source:"Cold Call",createdAt:today(),updatedAt:today(),tsStep:"rep",ts:{}};
+ pushUndo("Nouveau prospect",["leads"]);(DB.leads=DB.leads||[]).unshift(l);logActivity("create","Fiche equipe : nouveau prospect");save();tsOpen(l.id);}
+function tsHand(id){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var step=tsStep(l),miss=tsMissing(l,step);
+ if(miss.length){_tsMsg=tt("need")+" "+miss.join(", ");renderCurrent();return;}
+ var to=(document.getElementById("tsTo")||{}).value;if(!to)return;var next=step==="rep"?"mgr":"pm";
+ pushUndo("Fiche passee",["leads"]);(l.tsHand=l.tsHand||[]).push({from:DB._me,to:to,step:step,at:new Date().toISOString()});
+ l.tsStep=next;l.assignee=to;l.tsNew=to;l.status=next==="mgr"?"RDV pris":"RDV pris";l.updatedAt=today();
+ logActivity("update","Fiche "+(l.business||l.name)+" passee a "+to);save();_tsOpen=null;renderCurrent();buildNav();toast(tt("handDone")+" "+to);}
+function tsLose(id){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var r=(document.getElementById("tsLR")||{}).value,x=((document.getElementById("tsLT")||{}).value||"").trim();
+ if(!r||!x){_tsMsg=tt("reason")+" + "+tt("reasonTxt");renderCurrent();return;}
+ pushUndo("Prospect perdu",["leads"]);l.tsLostFrom=tsStep(l);l.tsStep="lost";l.status="Perdu";l.lossReason=r;l.lossText=x;l.updatedAt=today();
+ logActivity("update","Perdu : "+(l.business||l.name)+" — "+r);save();_tsOpen=null;_tsLost=false;renderCurrent();buildNav();}
+function tsWin(id){var l=tsLead(id);if(!l||!tsCanEdit(l))return;var p=tsSheet(l,"pm");
+ if(!(+p.amount>0)||!p.kickoff){_tsMsg=tt("need")+" "+[!(+p.amount>0)?tt("amount"):"",!p.kickoff?tt("kickoff"):""].filter(Boolean).join(", ");renderCurrent();return;}
+ pushUndo("Gagne",["leads"]);l.tsStep="won";l.status="Gagne";l.value=+p.amount;l.updatedAt=today();
+ var refs=String(p.refs||"").split(/\n+/).map(function(s){return s.trim();}).filter(Boolean),made=0;
+ refs.forEach(function(n){(DB.leads||[]).unshift({id:uid(),name:n,business:"",status:"Nouveau",source:"Reference",assignee:((l.tsHand||[])[0]||{}).from||DB._me||"",createdAt:today(),updatedAt:today(),tsStep:"rep",ts:{},notes:"Recommande par "+(l.business||l.name)});made++;});
+ logActivity("update","Gagne : "+(l.business||l.name)+" — "+money(p.amount));save();_tsOpen=null;renderCurrent();buildNav();try{confetti();}catch(e){}
+ toast(tt("won")+(made?" · "+made+" "+tt("createdRefs"):""));}
+function tsAddRep(){var n=prompt(tt("addRep")+" :");if(!n||!n.trim())return;n=n.trim();
+ if((DB._team||[]).some(function(m){return normName(m.name)===normName(n);}))return toast("Existe deja","bad");
+ pushUndo("Nouveau commercial",["_team"]);DB._team.push({id:uid(),name:n,role:"Sales rep",goal:0,commissionPct:10});logActivity("create","Commercial ajoute : "+n);save();renderCurrent();toast(n+" ✓");}
+function tsSendDef(id){var l=tsLead(id);if(!l)return;var t="*"+(l.business||l.name)+"*\n\n"+tsDef(l).filter(function(r){return r[1];}).map(function(r){return "• "+r[0]+" : "+r[1];}).join("\n")+"\n\nHak wach tfahamna 3lih lyoum. Ida tbaddel chi haja, 9olli.";
+ var u=waSendUrl(l.phone,t);window.open(u||("https://wa.me/?text="+encodeURIComponent(t)),"_blank");}
+
+/* ---------- petits composants ---------- */
+function _v(s,k){return esc(s[k]==null?"":String(s[k]));}
+function tsIn(l,step,k,lbl,opt){opt=opt||{};var s=tsSheet(l,step),ro=!tsCanEdit(l)||opt.ro,id=l.id;
+ var on=ro?' disabled':(' oninput="tsSet(\''+id+'\',\''+step+'\',\''+k+'\',this.value)"');
+ var v=opt.val!=null?esc(String(opt.val)):_v(s,k);
+ var inp=opt.area?'<textarea rows="'+(opt.rows||2)+'"'+on+'>'+v+'</textarea>':'<input type="'+(opt.type||"text")+'"'+(opt.type==="number"?' inputmode="numeric"':'')+' value="'+v+'"'+on+'>';
+ return '<div class="field'+(opt.full?' ts-full':'')+(opt.words?' ts-words':'')+'"><label>'+esc(lbl)+(opt.req?' *':'')+'</label>'+inp+'</div>';}
+function tsSel(l,step,k,lbl,opts,opt){opt=opt||{};var s=tsSheet(l,step),ro=!tsCanEdit(l);
+ return '<div class="field'+(opt.full?' ts-full':'')+'"><label>'+esc(lbl)+(opt.req?' *':'')+'</label><select'+(ro?' disabled':' onchange="tsSetR(\''+l.id+'\',\''+step+'\',\''+k+'\',this.value)"')+'><option value=""></option>'
+  +opts.map(function(o){var v=o.v!=null?o.v:o,t=o.t!=null?o.t:o;return '<option value="'+esc(v)+'"'+(String(s[k]||"")===String(v)?' selected':'')+'>'+esc(t)+'</option>';}).join("")+'</select></div>';}
+function tsChk(l,step,k,lbl){var s=tsSheet(l,step),ro=!tsCanEdit(l);
+ return '<label class="ts-chk"><input type="checkbox"'+(s[k]?' checked':'')+(ro?' disabled':' onchange="tsSetR(\''+l.id+'\',\''+step+'\',\''+k+'\',this.checked)"')+'><span>'+esc(lbl)+'</span></label>';}
+function tsYN(l,step,k,lbl){return tsSel(l,step,k,lbl,[{v:"yes",t:tt("yes")},{v:"no",t:tt("no")}]);}
+function tsChips(l,step,k,lbl,list){var s=tsSheet(l,step),a=s[k]||[],ro=!tsCanEdit(l);
+ return '<div class="ts-full"><div class="ts-lbl">'+esc(lbl)+'</div><div class="ts-chips">'+list.map(function(x){var on=a.indexOf(x)>=0;
+  return '<span class="ts-chip'+(on?' on':'')+'"'+(ro?'':' onclick="tsToggle(\''+l.id+'\',\''+step+'\',\''+k+'\','+JSON.stringify(x).replace(/"/g,"&quot;")+')"')+'>'+esc(x)+'</span>';}).join("")+'</div></div>';}
+function tsBox(title,body,extra){return '<div class="panel ts-box"><h3><span class="dot"></span>'+esc(title)+'</h3>'+(extra||"")+'<div class="ts-grid">'+body+'</div></div>';}
+function tsQuote(t){return t?'<span class="ts-q">« '+esc(t)+' »</span>':'<span class="ts-empty">—</span>';}
+
+/* ---------- les 3 fiches ---------- */
+function tsRepSheet(l){var s=tsSheet(l,"rep");
+ var ok=(s.q1||"").trim()&&(s.q2||"").trim()&&(s.q3||"").trim();
+ var actions='<div class="ts-acts">'+(l.phone?'<a class="btn ghost sm" href="tel:'+esc(l.phone)+'">'+IC.phone+tt("phone")+'</a><span class="btn ghost sm" onclick="tsWaConfirm(\''+l.id+'\')">'+IC.wa+'WhatsApp</span>':'')+'</div>';
+ return tsBox(tt("sResearch"),tsIn(l,"rep","business",tt("business"),{val:l.business})+tsIn(l,"rep","name",tt("name"),{val:l.name})+tsIn(l,"rep","phone",tt("phone"),{type:"tel",val:l.phone})+tsIn(l,"rep","wa",tt("wa"),{type:"tel"})
+  +tsIn(l,"rep","city",tt("city"),{val:l.city})+tsIn(l,"rep","trade",tt("trade"),{val:l.niche})+tsIn(l,"rep","maps",tt("maps"))+tsIn(l,"rep","social",tt("social"))
+  +tsIn(l,"rep","search",tt("search"))+tsYN(l,"rep","top3",tt("top3"))+tsIn(l,"rep","c1",tt("comp")+" 1")+tsIn(l,"rep","c2",tt("comp")+" 2")+tsIn(l,"rep","c3",tt("comp")+" 3")
+  +tsIn(l,"rep","reviews",tt("reviews"),{type:"number"})+tsIn(l,"rep","unans",tt("unans"),{type:"number"})+tsYN(l,"rep","photos",tt("photos"))+tsYN(l,"rep","hours",tt("hours"))+tsYN(l,"rep","site",tt("site"))
+  +tsIn(l,"rep","lastPost",tt("lastPost"),{type:"date"})+tsYN(l,"rep","msgAns",tt("msgAns"))
+  +tsIn(l,"rep","obs",tt("obs"),{area:1,full:1,req:1})+tsIn(l,"rep","pos",tt("pos"),{full:1}),actions)
+ +tsBox(tt("sCall"),tsIn(l,"rep","q1",tt("q1"),{area:1,full:1,words:1,req:1})+tsIn(l,"rep","q2",tt("q2"),{area:1,full:1,words:1,req:1})+tsIn(l,"rep","q3",tt("q3"),{area:1,full:1,words:1,req:1})
+  +'<div class="ts-full ts-flag '+(ok?'ok':'')+'">'+(ok?tt("worth"):tt("notWorth"))+'</div>'
+  +tsChips(l,"rep","objs",tt("objs"),TS_REP_OBJ)
+  +tsSel(l,"rep","outcome",tt("outcome"),TS_OUTCOMES.map(function(o){return {v:o,t:(TS_OUT_TX[curLang]||TS_OUT_TX.fr)[o]};}))
+  +(s.outcome==="gate"?tsIn(l,"rep","gk",tt("gk"),{req:1})+tsIn(l,"rep","gkWhen",tt("gkWhen"),{type:"datetime-local",req:1}):""))
+ +tsBox(tt("sBook"),tsIn(l,"rep","mDate",tt("mDate"),{type:"date",req:1})+tsIn(l,"rep","mTime",tt("mTime"),{type:"time",req:1})
+  +tsSel(l,"rep","mPlace",tt("mPlace"),[{v:"office",t:tt("office")},{v:"premises",t:tt("premises")},{v:"video",t:tt("video")}],{req:1})
+  +(s.mPlace==="video"?tsIn(l,"rep","link",tt("link")):"")+tsYN(l,"rep","dm",tt("dm"))+tsIn(l,"rep","partner",tt("partner")));}
+function tsWaConfirm(id){var l=tsLead(id);if(!l)return;var s=tsSheet(l,"rep");
+ var t="Salam Si "+(l.name||"")+", "+(DB._me||"")+" men DevelopTheOne. Kima tfahamna : "+(s.mDate||"[date]")+" "+(s.mTime||"[heure]")+". Ida tbaddel chi haja, 9olli.";
+ window.open(waSendUrl(s.wa||l.phone,t)||("https://wa.me/?text="+encodeURIComponent(t)),"_blank");}
+function tsMgrSheet(l){var s=tsSheet(l,"mgr"),w=tsWait(s),tries=s.tries&&s.tries.length?s.tries:[{}],ro=!tsCanEdit(l);
+ var rows=tries.map(function(x,i){var on=function(k){return ro?' disabled':' oninput="tsRow(\''+l.id+'\','+i+',\''+k+'\',this.value)"';};
+  return '<div class="ts-trow ts-full"><input placeholder="'+esc(tt("tried"))+'" value="'+esc(x.what||"")+'"'+on("what")+'><input placeholder="'+esc(tt("cost"))+'" value="'+esc(x.cost||"")+'"'+on("cost")+'><input placeholder="'+esc(tt("how"))+'" value="'+esc(x.how||"")+'"'+on("how")+'><input placeholder="'+esc(tt("whyFail"))+'" value="'+esc(x.why||"")+'"'+on("why")+'></div>';}).join("");
+ return tsBox(tt("sC"),tsIn(l,"mgr","whyCame",tt("whyCame"),{area:1,full:1,words:1})+tsIn(l,"mgr","cpm",tt("cpm"),{type:"number"})+tsIn(l,"mgr","from",tt("from"))+tsIn(l,"mgr","basket",tt("basket"),{type:"number"})
+  +tsIn(l,"mgr","returns",tt("returns"))+tsIn(l,"mgr","staff",tt("staff"))+tsIn(l,"mgr","waWho",tt("waWho"))
+  +tsIn(l,"mgr","goal",tt("goal"),{full:1,words:1})+tsIn(l,"mgr","extra",tt("extra"),{type:"number"})+tsIn(l,"mgr","whyMatters",tt("whyMatters"),{area:1,words:1})+tsIn(l,"mgr","whyNow",tt("whyNow"),{area:1,words:1}))
+ +tsBox(tt("sL"),tsChk(l,"mgr","shot",tt("shot"))+tsIn(l,"mgr","react",tt("react"),{area:1,full:1,words:1})
+  +tsIn(l,"mgr","label",tt("label"),{area:1,full:1,rows:3})+(ro?'':'<div class="ts-full"><span class="btn ghost sm" onclick="tsDraftLabel(\''+l.id+'\')">'+esc(tt("draft"))+'</span></div>')+tsChk(l,"mgr","said",tt("said")))
+ +tsBox(tt("sO"),rows+(ro?'':'<div class="ts-full"><span class="btn ghost sm" onclick="tsAddRow(\''+l.id+'\',\'try\')">'+esc(tt("addRow"))+'</span></div>')+tsChk(l,"mgr","allTried",tt("allTried")))
+ +tsBox(tt("sI"),'<div class="ts-full" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">'+kpiTile(tt("cMonth").toUpperCase(),money(w.m),"")+kpiTile(tt("cYear").toUpperCase(),money(w.y),"")+'</div>'
+  +tsIn(l,"mgr","beyond",tt("beyond"),{area:1,full:1,words:1})+tsIn(l,"mgr","future",tt("future"),{area:1,full:1,words:1})
+  +tsSel(l,"mgr","urg",tt("urg"),[1,2,3,4,5,6,7,8,9,10])+tsIn(l,"mgr","urgWhy",tt("urgWhy"),{words:1})
+  +(s.urg&&+s.urg<=5?'<div class="ts-full ts-flag bad">'+esc(tt("urgLow"))+'</div>':''))
+ +tsDefBox(l,true)
+ +tsBox(tt("sSol"),tsIn(l,"mgr","sDate",tt("mDate"),{type:"date",req:1})+tsIn(l,"mgr","sTime",tt("mTime"),{type:"time"})
+  +tsSel(l,"mgr","sPlace",tt("mPlace"),[{v:"office",t:tt("office")},{v:"premises",t:tt("premises")},{v:"video",t:tt("video")}])+tsIn(l,"mgr","sWho",tt("tWho")));}
+function tsDefBox(l,editable){var rows=tsDef(l),s=tsSheet(l,"mgr");
+ return '<div class="panel ts-box ts-def"><h3><span class="dot"></span>'+esc(tt("sDef"))+'</h3><div class="ts-deftable">'
+  +rows.map(function(r){return '<div class="ts-drow"><div class="ts-dk">'+esc(r[0])+'</div><div class="ts-dv">'+(r[1]?esc(r[1]):'<span class="ts-empty">—</span>')+'</div></div>';}).join("")+'</div>'
+  +(editable?'<div class="ts-acts" style="margin-top:12px">'+tsChk(l,"mgr","agreed",tt("agreed"))+'<span class="btn ghost sm" onclick="tsSendDef(\''+l.id+'\')">'+IC.wa+esc(tt("sendWa"))+'</span></div>':(s.agreed?'<div class="ts-flag ok" style="margin-top:10px">'+esc(tt("agreed"))+'</div>':''))+'</div>';}
+function tsPmSheet(l){var p=tsSheet(l,"pm"),ro=!tsCanEdit(l),lines=tsDef(l).filter(function(r){return r[1];}).map(function(r){return r[0]+" : "+r[1];});
+ var plan=p.plan&&p.plan.length?p.plan:[{},{},{}];
+ var rows=plan.map(function(x,i){var on=function(k){return ro?' disabled':' oninput="tsPlan(\''+l.id+'\','+i+',\''+k+'\',this.value)"';};
+  return '<div class="ts-prow ts-full"><select'+(ro?' disabled':' onchange="tsPlan(\''+l.id+'\','+i+',\'said\',this.value)"')+'><option value="">'+esc(tt("heSaid"))+'</option>'
+   +lines.map(function(t){return '<option'+(x.said===t?' selected':'')+'>'+esc(t)+'</option>';}).join("")+'</select><input placeholder="'+esc(tt("weDo"))+'" value="'+esc(x.we||"")+'"'+on("we")+'><input placeholder="'+esc(tt("sees"))+'" value="'+esc(x.sees||"")+'"'+on("sees")+'></div>';}).join("");
+ var bad=/n\s*°?\s*1|numero\s*1|garanti/i.test(String(p.promise||""));
+ var offers=TS_OFFERS.map(function(o){return {v:o.n,t:o.n+" — "+money(o.p)+"/mois"+(o.rec?" ★":"")};});
+ var out=p.out||"";
+ return tsDefBox(l,false)
+ +tsBox(tt("sPlan"),rows+(ro||plan.length>=5?'':'<div class="ts-full"><span class="btn ghost sm" onclick="tsAddRow(\''+l.id+'\',\'plan\')">'+esc(tt("addRow"))+'</span></div>')
+  +tsIn(l,"pm","promise",tt("promise"),{area:1,full:1})+'<div class="ts-full ts-hint">'+esc(tt("promiseHint"))+'</div>'+(bad?'<div class="ts-full ts-flag bad">'+esc(tt("no1"))+'</div>':''))
+ +tsBox(tt("sPrice"),tsSel(l,"pm","optA",tt("optA"),offers)+tsSel(l,"pm","optB",tt("optB"),offers)+tsSel(l,"pm","chosen",tt("chosen"),offers))
+ +tsBox(tt("sObj"),tsChips(l,"pm","objs",tt("objs"),TS_PM_OBJ))
+ +tsBox(tt("sClose"),tsSel(l,"pm","out",tt("sClose"),[{v:"won",t:tt("outWon")},{v:"partner",t:tt("outPartner")},{v:"follow",t:tt("outFollow")}])
+  +(out==="won"?tsIn(l,"pm","amount",tt("amount"),{type:"number",req:1})+tsSel(l,"pm","paid",tt("paid"),[{v:"now",t:tt("paidNow")},{v:"date",t:tt("paidDate")}])
+   +(p.paid==="date"?tsIn(l,"pm","payDate",tt("paidDate"),{type:"date"}):"")+tsIn(l,"pm","kickoff",tt("kickoff"),{type:"date",req:1})+tsIn(l,"pm","refs",tt("refs"),{area:1,full:1,rows:3})
+   +(ro?'':'<div class="ts-full"><span class="btn" onclick="tsWin(\''+l.id+'\')">'+esc(tt("outWon"))+' ✓</span></div>'):"")
+  +(out==="partner"||out==="follow"?tsIn(l,"pm","nextDate",tt("mDate"),{type:"date"}):""));}
+
+/* ---------- page ---------- */
+var TS_STEPS=["rep","mgr","pm"];
+function tsCardHTML(l){var st=tsStep(l),miss=TS_STEPS.indexOf(st)>=0?tsMissing(l,st).length:0,hand=(l.tsHand||[]).slice(-1)[0];
+ var nd=st==="rep"?tsSheet(l,"rep").mDate:st==="mgr"?tsSheet(l,"mgr").sDate:tsSheet(l,"pm").kickoff;
+ return '<div class="ts-card'+(l.tsNew===DB._me?' new':'')+'" onclick="tsOpen(\''+l.id+'\')"><div class="ts-ct">'+esc(l.business||l.name||"—")+(l.tsNew===DB._me?'<span class="ts-new">'+esc(tt("newH"))+'</span>':'')+'</div>'
+  +'<div class="ts-cs">'+esc([l.name&&l.business?l.name:"",l.city].filter(Boolean).join(" · "))+'</div>'
+  +'<div class="ts-cf"><span class="avatar" title="'+esc(l.assignee||"")+'">'+esc(_ini(l.assignee||"?"))+'</span>'
+  +(nd?'<span class="ts-date">'+esc(nd)+'</span>':'')+(TS_STEPS.indexOf(st)>=0?'<span class="ts-badge '+(miss?'':'ok')+'">'+esc(miss?tt("incomplete"):tt("complete"))+'</span>':'')
+  +(hand&&st!=="rep"?'<span class="ts-from">'+esc(tt("from2"))+' '+esc(hand.from)+'</span>':'')+'</div></div>';}
+function renderTeamSheets(c){
+ if(_tsOpen){var lo=tsLead(_tsOpen);if(lo&&tsCanSee(lo))return tsRenderSheet(c,lo);_tsOpen=null;}
+ var r=tsMyRole(),all=(DB.leads||[]).filter(tsCanSee);
+ var list=_tsFilter==="mine"&&r!=="owner"?all.filter(function(l){return l.assignee===DB._me;}):all;
+ if(_tsFilter==="mine"&&r==="owner")list=all.filter(function(l){return l.assignee===DB._me||!l.assignee;});
+ var h='<div class="ts-top"><div class="ts-seg"><span class="'+(_tsFilter==="mine"?'on':'')+'" onclick="_tsFilter=\'mine\';renderCurrent()">'+esc(tt("mine"))+'</span><span class="'+(_tsFilter==="all"?'on':'')+'" onclick="_tsFilter=\'all\';renderCurrent()">'+esc(tt("all"))+'</span></div>'
+  +'<span class="btn" onclick="tsNew()">+ '+esc(tt("newp"))+'</span>'+((r==="owner"||r==="mgr")?'<span class="btn ghost" onclick="tsAddRep()">'+esc(tt("addRep"))+'</span>':'')+'</div>';
+ var cols=TS_STEPS.concat(["won","lost"]);
+ h+='<div class="ts-board">'+cols.map(function(st){var items=list.filter(function(l){return tsStep(l)===st;});
+  return '<div class="ts-col"><div class="ts-ch"><span>'+esc(tt(st))+'</span><b>'+items.length+'</b></div>'
+   +(items.length?items.slice(0,60).map(tsCardHTML).join(""):'<div class="ts-none">—</div>')+(items.length>60?'<div class="ts-none">+'+(items.length-60)+'</div>':'')+'</div>';}).join("")+'</div>';
+ if(!list.length)h+=intelEmpty(esc(tt("noLeads")));
+ c.innerHTML=h;}
+function tsRenderSheet(c,l){var st=tsStep(l),ed=tsCanEdit(l),view=TS_STEPS.indexOf(st)>=0?st:(l.tsLostFrom||"pm");
+ var cur=window._tsView&&window._tsView.id===l.id?window._tsView.step:view;
+ var tabs='<div class="ts-tabs">'+TS_STEPS.map(function(s2,i){var reached=TS_STEPS.indexOf(view)>=i||st==="won";
+  return '<span class="'+(cur===s2?'on ':'')+(reached?'':'off')+'"'+(reached?' onclick="window._tsView={id:\''+l.id+'\',step:\''+s2+'\'};renderCurrent()"':'')+'>'+(i+1)+'. '+esc(tt(s2))+'</span>';}).join("")+'</div>';
+ var body=cur==="rep"?tsRepSheet(l):cur==="mgr"?tsMgrSheet(l):tsPmSheet(l);
+ if(cur!==view&&TS_STEPS.indexOf(st)>=0)body='<div class="ts-flag">'+esc(tt("read"))+'</div>'+body.replace(/ oninput="[^"]*"/g," disabled").replace(/ onchange="[^"]*"/g," disabled").replace(/ onclick="ts(Toggle|AddRow|DraftLabel|Win)[^"]*"/g,"");
+ var others=TS_STEPS.indexOf(st)<2?tsPeople(st==="rep"?"mgr":"pm").filter(function(n){return n!==DB._me;}):[];
+ var bar="";
+ if(ed&&TS_STEPS.indexOf(st)>=0&&cur===st){
+  bar='<div class="ts-bar">'+(_tsMsg?'<div class="ts-flag bad">'+esc(_tsMsg)+'</div>':'')
+   +(st!=="pm"?'<div class="ts-hand"><label>'+esc(tt("handTo"))+'</label><select id="tsTo">'+(others.length?others:tsPeople("").filter(function(n){return n!==DB._me;})).map(function(n){return '<option>'+esc(n)+'</option>';}).join("")+'</select><span class="btn" onclick="tsHand(\''+l.id+'\')">'+esc(tt("hand"))+' →</span></div>':'')
+   +(_tsLost?'<div class="ts-hand"><select id="tsLR"><option value="">'+esc(tt("reason"))+'</option>'+TS_LOST.map(function(x){return '<option>'+esc(x)+'</option>';}).join("")+'</select><input id="tsLT" placeholder="'+esc(tt("reasonTxt"))+'"><span class="btn danger" onclick="tsLose(\''+l.id+'\')">'+esc(tt("markLost"))+'</span></div>'
+    :'<span class="btn ghost sm" onclick="_tsLost=true;_tsMsg=\'\';renderCurrent()">'+esc(tt("markLost"))+'</span>')+'</div>';}
+ var head='<div class="ts-head"><span class="btn ghost sm" onclick="tsClose()">← '+esc(tt("back"))+'</span><div class="ts-ht"><b>'+esc(l.business||l.name||"—")+'</b><span>'+esc(tt("rStep"))+' : '+esc(tt(st))+' · '+esc(tt("rAssigned"))+' : '+esc(l.assignee||"—")+'</span></div>'
+  +'<a class="btn ghost sm" href="'+TS_DOCS[cur]+'" target="_blank" rel="noopener">'+esc(tt("script"))+'</a></div>';
+ var lost=st==="lost"?'<div class="ts-flag bad">'+esc(tt("lost"))+' — '+esc(l.lossReason||"")+(l.lossText?' : '+esc(l.lossText):"")+'</div>':"";
+ c.innerHTML=head+lost+tabs+body+bar;}
+
+document.head.insertAdjacentHTML("beforeend","<style id=\"ts610\">"
+ +".ts-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.ts-seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r-sm);overflow:hidden;margin-inline-end:auto}"
+ +".ts-seg span{padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}.ts-seg span.on{background:var(--brand);color:#fff}"
+ +".ts-board{display:grid;grid-template-columns:repeat(5,minmax(185px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}"
+ +".ts-col{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:120px}.ts-ch{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:2px 4px 10px}"
+ +".ts-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,transform .15s}.ts-card:hover{border-color:var(--brand);transform:translateY(-1px)}.ts-card.new{border-color:var(--brand)}"
+ +".ts-ct{font-weight:650;font-size:14px;display:flex;gap:6px;align-items:center}.ts-cs{font-size:12px;color:var(--muted2);margin-top:2px}.ts-cf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px;font-size:11px}"
+ +".ts-new{font-size:10px;background:var(--brand);color:#fff;border-radius:999px;padding:1px 7px}.ts-date{color:var(--muted)}.ts-badge{border:1px solid var(--warn);color:var(--warn);border-radius:999px;padding:1px 7px;font-weight:600}.ts-badge.ok{border-color:var(--good);color:var(--good)}.ts-from{color:var(--muted2)}.ts-none{color:var(--muted2);font-size:12px;padding:6px}"
+ +".ts-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.ts-ht{flex:1;min-width:180px}.ts-ht b{display:block;font-size:18px;letter-spacing:-.02em}.ts-ht span{font-size:12.5px;color:var(--muted)}"
+ +".ts-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.ts-tabs span{padding:8px 14px;border:1px solid var(--line2);border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}.ts-tabs span.on{background:var(--brand);border-color:var(--brand);color:#fff}.ts-tabs span.off{opacity:.4;cursor:default}"
+ +".ts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px}.ts-full{grid-column:1/-1}.ts-box .field{margin-bottom:8px}"
+ +".ts-words textarea,.ts-words input{font-style:italic}.ts-words label:after{content:' “ ”';color:var(--brand)}"
+ +".ts-chk{display:flex;gap:9px;align-items:center;font-size:13.5px;font-weight:550;padding:8px 0;grid-column:1/-1;cursor:pointer}.ts-chk input{width:20px;height:20px}"
+ +".ts-lbl{font-size:11px;letter-spacing:.06em;font-weight:650;color:var(--muted);text-transform:uppercase;margin:6px 0}.ts-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}"
+ +".ts-chip{padding:8px 12px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;cursor:pointer;user-select:none}.ts-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}"
+ +".ts-flag{padding:10px 12px;border-radius:var(--r-sm);font-size:13px;font-weight:600;background:var(--surface2);color:var(--muted);margin-bottom:10px}.ts-flag.ok{background:rgba(52,211,153,.12);color:var(--good)}.ts-flag.bad{background:rgba(248,113,113,.12);color:var(--bad)}"
+ +".ts-hint{font-size:12px;color:var(--muted2);margin:-4px 0 8px}.ts-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.ts-acts .btn svg{width:15px;height:15px}"
+ +".ts-trow,.ts-prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}.ts-prow{grid-template-columns:1.2fr 1fr 1fr}"
+ +".ts-trow input,.ts-prow input,.ts-prow select,.ts-hand select,.ts-hand input{min-height:40px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--surface);color:var(--txt);padding:0 10px;font-size:14px;min-width:0}"
+ +".ts-deftable{display:grid;gap:0}.ts-drow{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.ts-dk{color:var(--muted);font-weight:600}.ts-q{font-style:italic}.ts-empty{color:var(--muted2)}"
+ +".ts-bar{position:sticky;bottom:10px;z-index:5;background:linear-gradient(var(--surface),var(--surface)),var(--bg);border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.ts-bar .ts-flag{flex-basis:100%;margin:0}.ts-acts a.btn{text-decoration:none}"
+ +".ts-hand{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ts-hand label{font-size:13px;font-weight:600}.ts-hand select{min-width:180px}.ts-hand input{flex:1;min-width:160px}"
+ +"@media (max-width:820px){.ts-box input,.ts-box select,.ts-box textarea,.ts-hand select,.ts-hand input{font-size:16px}.ts-board{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}.ts-col{scroll-snap-align:start}.ts-drow{grid-template-columns:1fr;gap:2px}.ts-trow,.ts-prow{grid-template-columns:1fr}.ts-grid{grid-template-columns:1fr}.btn{min-height:44px}}"
+ +"@media (min-width:821px){[dir=\"rtl\"] .app{grid-template-columns:248px 1fr}}"
+ +"[dir=\"rtl\"] .ts-drow,[dir=\"rtl\"] .ts-ct,[dir=\"rtl\"] .ts-ht{text-align:right}"
+ +"</style>");
+
+/* ---------- alertes : une fiche vous a ete passee ---------- */
+var _alerts610=computeAlerts;
+computeAlerts=function(){var a=_alerts610.apply(this,arguments);try{var n=(DB.leads||[]).filter(function(l){return l.tsNew&&l.tsNew===DB._me;}).length;
+ if(n)a.unshift({icon:"📋",txt:n+" "+(curLang==="en"?"sheet(s) handed to you":curLang==="ar"?"ملف حول إليك":"fiche(s) qui vous ont ete passee(s)"),go:"team3"});}catch(e){}return a;};
+
+/* ---------- enregistrement de la page : en tete de l'Acquisition, visible par tous ---------- */
+SYSTEMS.team3={key:"team3",icon:IC.users,intel:renderTeamSheets};
+(function(){var g=GROUPS.filter(function(x){return x.lbl==="g_acq";})[0];if(g&&g.items.indexOf("team3")<0)g.items.unshift("team3");})();
+
+/* badge du menu : mes fiches en cours (rouge si une fiche vient de m'etre passee) */
+var _bn610=buildNav;
+buildNav=function(){var r=_bn610.apply(this,arguments);try{var mine=(DB.leads||[]).filter(function(l){return l.assignee===DB._me&&["rep","mgr","pm"].indexOf(tsStep(l))>=0;}),nw=mine.filter(function(l){return l.tsNew===DB._me;}).length;
+ [].forEach.call(document.querySelectorAll(".nav-item"),function(el){if(el.textContent.indexOf(t("team3"))===0||el.textContent.indexOf(t("team3"))>0){var b=el.querySelector(".badge");if(b){b.textContent=nw||mine.length;b.className="badge"+(nw?" red":"");}}});}catch(e){}return r;};
+var APP_VERSION="6.1.0";
 try{var _lf=document.getElementById("lgFoot");if(_lf)_lf.textContent="Agency OS · v"+APP_VERSION;}catch(e){}
 var _bn=document.createElement("div");_bn.id="updBanner";
 _bn.style.cssText="display:none;position:fixed;top:0;left:0;right:0;z-index:600;background:var(--brand);color:#fff;padding:10px 18px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 6px 20px -6px rgba(0,0,0,.6)";
@@ -4750,7 +5272,7 @@ if(_passResetCount){
  try{localStorage.setItem("dto_crm_v3",JSON.stringify(DB));}catch(e){}
  setTimeout(function(){try{cloudPush();}catch(e){}
   toast("🔓 "+_passResetCount+" mot(s) de passe efface(s) — entrez, puis definissez les nouveaux dans Equipe");},1000);}
-if(DB._me&&(DB._team||[]).some(function(m){return m.name===DB._me;})){document.getElementById("loginOv").style.display="none";}else{showLogin();}
+authBoot();
 setTimeout(function(){try{autoMRRInvoices();weeklyChatReport();buildNav();}catch(e){}},12000);
 </script>
 </body>
