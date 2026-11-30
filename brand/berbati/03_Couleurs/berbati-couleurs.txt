@@ -1,0 +1,9 @@
+BERBATI — PALETTE
+
+Bleu Nuit          #0C1E2B   RGB (12, 30, 43)   CMJN (72, 30, 0, 83)   Couleur signature · textes, fonds, logo
+Sable              #C5AF92   RGB (197, 175, 146)   CMJN (0, 11, 26, 23)   Fond d’origine · chaleur, pierre
+Ivoire             #F4EFE6   RGB (244, 239, 230)   CMJN (0, 2, 6, 4)   Fond principal
+Laiton             #A8865A   RGB (168, 134, 90)   CMJN (0, 20, 46, 34)   Accent précieux · dorure
+Lin                #E7DCCB   RGB (231, 220, 203)   CMJN (0, 5, 12, 9)   Fonds clairs secondaires
+Ardoise            #2E3D4A   RGB (46, 61, 74)   CMJN (38, 18, 0, 71)   Fonds sombres secondaires
+Pierre             #8E8A82   RGB (142, 138, 130)   CMJN (0, 3, 8, 44)   Textes secondaires

@@ -1,0 +1,107 @@
+{
+  "Bleu Nuit": {
+    "hex": "#0C1E2B",
+    "rgb": [
+      12,
+      30,
+      43
+    ],
+    "cmyk": [
+      72,
+      30,
+      0,
+      83
+    ],
+    "usage": "Couleur signature · textes, fonds, logo"
+  },
+  "Sable": {
+    "hex": "#C5AF92",
+    "rgb": [
+      197,
+      175,
+      146
+    ],
+    "cmyk": [
+      0,
+      11,
+      26,
+      23
+    ],
+    "usage": "Fond d’origine · chaleur, pierre"
+  },
+  "Ivoire": {
+    "hex": "#F4EFE6",
+    "rgb": [
+      244,
+      239,
+      230
+    ],
+    "cmyk": [
+      0,
+      2,
+      6,
+      4
+    ],
+    "usage": "Fond principal"
+  },
+  "Laiton": {
+    "hex": "#A8865A",
+    "rgb": [
+      168,
+      134,
+      90
+    ],
+    "cmyk": [
+      0,
+      20,
+      46,
+      34
+    ],
+    "usage": "Accent précieux · dorure"
+  },
+  "Lin": {
+    "hex": "#E7DCCB",
+    "rgb": [
+      231,
+      220,
+      203
+    ],
+    "cmyk": [
+      0,
+      5,
+      12,
+      9
+    ],
+    "usage": "Fonds clairs secondaires"
+  },
+  "Ardoise": {
+    "hex": "#2E3D4A",
+    "rgb": [
+      46,
+      61,
+      74
+    ],
+    "cmyk": [
+      38,
+      18,
+      0,
+      71
+    ],
+    "usage": "Fonds sombres secondaires"
+  },
+  "Pierre": {
+    "hex": "#8E8A82",
+    "rgb": [
+      142,
+      138,
+      130
+    ],
+    "cmyk": [
+      0,
+      3,
+      8,
+      44
+    ],
+    "usage": "Textes secondaires"
+  }
+}

@@ -1,0 +1,16 @@
+BERBATI PROMO IMMO — KIT D'IDENTITÉ VISUELLE · Édition 2026
+« Bâtir l'horizon. »
+
+00_Logo-original-fourni   Le fichier d'origine, pour mémoire.
+01_Charte-graphique       La charte complète (PDF vectoriel, 47 pages).
+02_Logos                  Le logo redessiné en vectoriel à partir du fichier d'origine (identique à l'œil, net à toutes les tailles).
+                          01 Version principale · 02 Horizontale · 03 Symbole · 04 Logotype · 05 Sceau
+                          8 couleurs : bleu-nuit, sable, ivoire, laiton, noir, blanc, bleu-nuit-laiton, ivoire-laiton
+                          SVG et PDF = vectoriels (Illustrator, InDesign, impression, découpe, enseigne). PNG = fond transparent, 3000 px.
+03_Couleurs               Palette : CSS, JSON, TXT, GPL (GIMP), ASE (Adobe).
+04_Polices                Cormorant Garamond & Albert Sans (gratuites, licence SIL OFL). Double-cliquer puis « Installer ».
+05_Papeterie · 06_Commercialisation · 07_Chantier-signaletique · 08_Remise-des-cles · 09_Digital
+                          Chaque modèle en PNG, JPG et PDF vectoriel.
+
+Les noms, coordonnées, numéros de lots, prix et visuels d'architecture sont des exemples : remplacez-les par vos informations
+et vos perspectives 3D. Mention à conserver sous les visuels : « Vue d'artiste, non contractuelle ».
