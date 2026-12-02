@@ -1,0 +1,9 @@
+NARODZ — PALETTE
+
+Turquoise NARODZ   #36C0BC   RGB (54, 192, 188)   CMJN (72, 0, 2, 25)   Couleur signature · symbole, accents
+Petrole            #0B2B2E   RGB (11, 43, 46)   CMJN (76, 7, 0, 82)   Fonds de prestige
+Encre              #121618   RGB (18, 22, 24)   CMJN (25, 8, 0, 91)   Nom du logo · textes
+Ivoire             #F5F1EA   RGB (245, 241, 234)   CMJN (0, 2, 4, 4)   Fond principal
+Or champagne       #C4A574   RGB (196, 165, 116)   CMJN (0, 16, 41, 23)   Accent précieux · dorure
+Lagon              #D3EEEC   RGB (211, 238, 236)   CMJN (11, 0, 1, 7)   Fonds clairs secondaires
+Pierre             #7E8A8A   RGB (126, 138, 138)   CMJN (9, 0, 0, 46)   Textes secondaires

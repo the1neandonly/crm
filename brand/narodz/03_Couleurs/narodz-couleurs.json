@@ -1,0 +1,107 @@
+{
+  "Turquoise NARODZ": {
+    "hex": "#36C0BC",
+    "rgb": [
+      54,
+      192,
+      188
+    ],
+    "cmyk": [
+      72,
+      0,
+      2,
+      25
+    ],
+    "usage": "Couleur signature · symbole, accents"
+  },
+  "Petrole": {
+    "hex": "#0B2B2E",
+    "rgb": [
+      11,
+      43,
+      46
+    ],
+    "cmyk": [
+      76,
+      7,
+      0,
+      82
+    ],
+    "usage": "Fonds de prestige"
+  },
+  "Encre": {
+    "hex": "#121618",
+    "rgb": [
+      18,
+      22,
+      24
+    ],
+    "cmyk": [
+      25,
+      8,
+      0,
+      91
+    ],
+    "usage": "Nom du logo · textes"
+  },
+  "Ivoire": {
+    "hex": "#F5F1EA",
+    "rgb": [
+      245,
+      241,
+      234
+    ],
+    "cmyk": [
+      0,
+      2,
+      4,
+      4
+    ],
+    "usage": "Fond principal"
+  },
+  "Or champagne": {
+    "hex": "#C4A574",
+    "rgb": [
+      196,
+      165,
+      116
+    ],
+    "cmyk": [
+      0,
+      16,
+      41,
+      23
+    ],
+    "usage": "Accent précieux · dorure"
+  },
+  "Lagon": {
+    "hex": "#D3EEEC",
+    "rgb": [
+      211,
+      238,
+      236
+    ],
+    "cmyk": [
+      11,
+      0,
+      1,
+      7
+    ],
+    "usage": "Fonds clairs secondaires"
+  },
+  "Pierre": {
+    "hex": "#7E8A8A",
+    "rgb": [
+      126,
+      138,
+      138
+    ],
+    "cmyk": [
+      9,
+      0,
+      0,
+      46
+    ],
+    "usage": "Textes secondaires"
+  }
+}

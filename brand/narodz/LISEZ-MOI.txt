@@ -1,0 +1,19 @@
+NARODZ CONSULTING IMMOBILIER — KIT D'IDENTITÉ VISUELLE · Édition 2026
+« La force du conseil. »
+
+00_Logo-original-fourni   Le fichier d'origine, pour mémoire.
+01_Charte-graphique       La charte complète (PDF, 57 pages).
+02_Logos                  Le logo fourni, redessiné en vectoriel sans aucune modification de dessin (net à toutes les tailles).
+                          01 Version principale (celle d'origine) · 02 Horizontale · 03 Symbole · 04 Logotype · 05 Sceau
+                          8 couleurs : originale, inverse (sur fond sombre), turquoise, noir, blanc, petrole, or, ivoire-or
+                          SVG et PDF = vectoriels (Illustrator, InDesign, impression, découpe, enseigne). PNG = fond transparent, 3000 px.
+03_Couleurs               Palette : CSS, JSON, TXT, GPL (GIMP), ASE (Adobe).
+04_Polices                Marcellus & Jost (gratuites, licence SIL OFL). Double-cliquer puis « Installer ».
+05_Papeterie · 06_Commercialisation · 07_Signaletique · 08_Evenement-Roll-up · 09_Digital
+                          Chaque modèle en PNG, JPG et PDF vectoriel.
+08_Evenement-Roll-up      Trois roll-ups 85 x 200 cm (PDF vectoriel à l'échelle) : Lumière, Prestige, Événement.
+                          À l'imprimeur : ajouter 5 mm de fond perdu, 10 cm du bas sont cachés dans la cassette.
+10_Mockups                11 mises en situation haute définition (JPG 4800 x 3200).
+
+Les noms, coordonnées, QR codes, références et prix sont des exemples : remplacez-les par vos informations.
+Les emplacements « photo du bien » sont à remplacer par vos propres photos.
