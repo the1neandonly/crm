@@ -1,0 +1,104 @@
+@font-face{font-family:Montserrat;src:url(assets/montserrat-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Inter;src:url(assets/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(assets/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/jbmono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+
+:root{--blue:#0F66B6;--deep:#0A3D73;--ink:#0A0B0D;--soft:#55606B;--line:#7C8791;--wash:#EDF4FB;--bad:#B3261E}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 17px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2,legend{font-family:Montserrat,Inter,sans-serif;font-weight:800;margin:0;text-wrap:balance}
+p,ul{margin:0}
+:focus-visible{outline:3px solid #4AA3F0;outline-offset:2px}
+
+.page{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);min-height:100vh}
+
+/* left: the promise */
+.pitch{background:var(--blue);color:#fff}
+.pitch-in{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:40px clamp(28px,4vw,64px)}
+.logo{width:206px;height:auto;display:block}
+h1{font-size:clamp(2rem,3.5vw,3.35rem);line-height:1.08;letter-spacing:-.025em;max-width:13em}
+.code{font:500 clamp(1rem,1.45vw,1.3rem)/1.5 "JetBrains Mono",monospace;margin-top:26px;overflow-wrap:anywhere}
+.pitch .code span{background:#fff;color:var(--deep);padding:.1em .35em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lead{margin-top:22px;max-width:34em;font-size:1.06rem}
+.jump{display:none}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:32px;font-size:.95rem;line-height:1.5}
+.facts h2{font-size:1rem;margin-bottom:8px}
+.facts ul{padding-left:1.1em}
+.facts li+li{margin-top:4px}
+.dates{font-size:.95rem}
+strong{font-weight:600}
+
+/* right: the form */
+main{display:flex;justify-content:center;padding:56px clamp(24px,5vw,84px)}
+form,.end{width:100%;max-width:600px}
+.end{align-self:center}
+.progress{margin-bottom:34px}
+.progress p{font-size:.92rem;color:var(--soft)}
+.track{height:4px;background:#DCE4EB;margin-top:8px}
+.track i{display:block;height:100%;width:100%;background:var(--blue);transform:scaleX(.25);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-size:clamp(1.55rem,2.2vw,2rem);letter-spacing:-.015em;line-height:1.15;padding:0;margin-bottom:26px;outline:none}
+.field{margin-bottom:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+label,.label{display:block;font-weight:600;line-height:1.4;margin-bottom:7px}
+label span{font-weight:400}
+label>span:not(:only-child){color:inherit}
+.field>label>span{color:var(--soft);font-size:.88em;margin-left:4px}
+.hint{color:var(--soft);font-size:.93rem;margin:-3px 0 8px}
+input:not([type=checkbox]),select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 13px;min-height:50px}
+textarea{resize:vertical;display:block}
+select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230A0B0D' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 15px center;padding-right:40px}
+input:not([type=checkbox]):focus,select:focus,textarea:focus{outline:3px solid #A9D0F5;outline-offset:0;border-color:var(--blue)}
+[aria-invalid=true]{border-color:var(--bad)!important}
+.msg{color:var(--bad);font-size:.92rem;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chips label{margin:0;position:relative;cursor:pointer}
+.chips input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.chips span{display:block;border:1px solid var(--line);border-radius:6px;padding:9px 14px;transition:background-color .15s,color .15s}
+.chips input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+.chips input:focus-visible+span{outline:3px solid #4AA3F0;outline-offset:2px}
+.checks label{display:grid;grid-template-columns:22px 1fr;gap:11px;font-weight:400;margin-bottom:13px;cursor:pointer}
+.checks input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue)}
+.checks em{font-style:normal;color:var(--soft)}
+.checks .msg{margin:-6px 0 12px 33px}
+a{color:var(--blue);text-underline-offset:3px}
+.trap{position:absolute;left:-9999px;height:1px;overflow:hidden}
+
+.nav{display:flex;gap:12px;margin-top:30px}
+button{font:600 1.03rem/1 Inter,sans-serif;min-height:54px;padding:0 28px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;transition:background-color .15s}
+button:hover{background:var(--deep);border-color:var(--deep)}
+button:active{transform:translateY(1px)}
+button[disabled]{opacity:.6;cursor:progress}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+button.ghost:hover{background:var(--wash)}
+.small{color:var(--soft);font-size:.92rem;margin-top:16px}
+.form-error{background:#FCEEED;color:#7D1A14;padding:13px 15px;border-radius:6px}
+.end h2{font-size:clamp(1.8rem,2.7vw,2.5rem);letter-spacing:-.02em;line-height:1.12;margin:20px 0 14px}
+.end{outline:none}
+.code.dark{margin:0;color:var(--blue)}
+
+/* rules page */
+.doc{display:block;max-width:720px;margin:0 auto;padding:48px 24px 90px}
+.doc h1{font-size:clamp(1.9rem,4vw,2.7rem);margin:30px 0 8px;max-width:none}
+.doc h2{font-size:1.2rem;margin:34px 0 8px}
+.doc p+p,.doc ul{margin-top:10px}
+.doc ul{padding-left:1.2em}
+
+@media (max-width:960px){
+  .page{display:block}
+  .pitch-in{position:static;min-height:0;padding:26px 22px 34px;gap:30px}
+  .logo{width:168px}
+  h1{font-size:clamp(2rem,8.6vw,3rem)}
+  .code{margin-top:20px}
+  .jump{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;margin-top:24px;background:#fff;color:var(--deep);font-weight:600;border-radius:6px;text-decoration:none}
+  main{padding:40px 22px 64px}
+}
+@media (max-width:560px){
+  .facts,.two{grid-template-columns:1fr}
+  .facts{gap:22px}
+  .nav button:last-child{flex:1}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.checks .notice{background:var(--wash);padding:13px 15px;border-radius:6px;font-size:.95rem;margin-bottom:15px}
