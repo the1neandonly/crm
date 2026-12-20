@@ -5249,7 +5249,80 @@ SYSTEMS.team3={key:"team3",icon:IC.users,intel:renderTeamSheets};
 var _bn610=buildNav;
 buildNav=function(){var r=_bn610.apply(this,arguments);try{var mine=(DB.leads||[]).filter(function(l){return l.assignee===DB._me&&["rep","mgr","pm"].indexOf(tsStep(l))>=0;}),nw=mine.filter(function(l){return l.tsNew===DB._me;}).length;
  [].forEach.call(document.querySelectorAll(".nav-item"),function(el){if(el.textContent.indexOf(t("team3"))===0||el.textContent.indexOf(t("team3"))>0){var b=el.querySelector(".badge");if(b){b.textContent=nw||mine.length;b.className="badge"+(nw?" red":"");}}});}catch(e){}return r;};
-var APP_VERSION="6.1.0";
+/* ===================== v6.2 — CONCOURS THE ONE 2027 ===================== */
+/* Le formulaire public ecrit dans dto_giveaway_entries. Ici, un admin connecte lit les
+   candidatures et chacune devient un prospect. Les textes viennent d'inconnus : gwClean
+   retire tout ce qui pourrait sortir d'un attribut HTML. */
+var GW_LINK=HOSTED_BASE_URL+"the-one-2027/",GW_END="2027-01-11T00:00:00+01:00",GW_SRC="The One 2027",GW_LIST="gw-the-one-2027";
+var _gwRows=null,_gwErr=false,_gwOpen="",_gwBusy=false;
+[["fr","Concours","The One 2027 : les candidatures du formulaire public"],["en","Giveaway","The One 2027: entries from the public form"],["ar","المسابقة","The One 2027"]].forEach(function(x){LANG[x[0]].giveaway=x[1];LANG[x[0]].giveawayS=x[2];});
+function gwClean(s){return String(s==null?"":s).replace(/'/g,"\u2019").replace(/"/g,"\u201d").replace(/[<>`\\]/g," ").replace(/[\u0000-\u0009\u000b-\u001f]/g," ").trim();}
+/* 06 12 34 56 78 -> +33612345678 : sans cela waLink croirait a un numero algerien */
+function gwPhone(p){var d=String(p||"").replace(/[^\d+]/g,"");if(d.indexOf("00")===0)d="+"+d.slice(2);if(/^0\d{9}$/.test(d))d="+33"+d.slice(1);else if(/^33\d{9}$/.test(d))d="+"+d;return d.replace(/^\+330(\d{9})$/,"+33$1");}
+function gwLeadId(e){return "gw-"+String(e.id).replace(/[^\w-]/g,"");}
+var GW_Q=[["why_you","Pourquoi nous vous choisirions"],["goal_12m","Objectif a 12 mois"],["why_now","Pourquoi maintenant"],["obstacle","Ce qui bloque"],["tried","Deja essaye"],["decision_maker","Qui decide"],["client_value","Valeur d\u2019un client"],["budget","Budget"],["availability","Disponibilite"],["activity","Activite"],["client_sources","D\u2019ou viennent les clients"],["website","Site actuel"]];
+function gwVal(e,k){var v=e[k];return gwClean(Array.isArray(v)?v.join(", "):v);}
+function gwNotes(e){return (e.no_offers?"⛔ A REFUSE LES OFFRES : ne le contacter que pour le concours.\n\n":"")+GW_Q.map(function(q){var v=gwVal(e,q[0]);return v?q[1]+" : "+v:"";}).filter(Boolean).join("\n");}
+function gwToLeads(rows){
+ var done=DB._gwDone=DB._gwDone||{},add=0;
+ rows.slice().sort(function(a,b){return String(a.created_at).localeCompare(String(b.created_at));}).forEach(function(e){
+  var id=gwLeadId(e);if(done[id])return;done[id]=1;
+  if((DB.leads||[]).some(function(l){return l.id===id;}))return;
+  var day=String(e.created_at||"").slice(0,10)||today();
+  (DB.leads=DB.leads||[]).unshift({id:id,name:gwVal(e,"full_name"),business:gwVal(e,"company"),phone:gwPhone(e.phone),email:gwVal(e,"email"),city:gwVal(e,"city"),website:/^https?:\/\//i.test(e.website||"")?gwVal(e,"website"):"",source:GW_SRC,status:"Nouveau",assignee:"",listId:GW_LIST,notes:gwNotes(e),noOffers:!!e.no_offers,value:"",createdAt:day,updatedAt:day});add++;});
+ if(add){
+  if(!(DB.leadlists||[]).some(function(l){return l.id===GW_LIST;}))(DB.leadlists=DB.leadlists||[]).unshift({id:GW_LIST,name:GW_SRC,source:"Formulaire",owner:"",createdAt:today(),createdBy:"Concours"});
+  logActivity("create",add+" candidature(s) "+GW_SRC);save();buildNav();
+  toast(add+" nouvelle(s) candidature(s) "+GW_SRC);}
+ return add;}
+function gwPull(){
+ if(_gwBusy||!CLOUD.on||!_pulledOnce||_syncing||!isAdmin())return;
+ var s=authGet();if(!s||!s.member||!s.member.approved)return;
+ _gwBusy=true;
+ fetch(CLOUD.url.replace(/\/$/,"")+"/rest/v1/dto_giveaway_entries?select=*&order=created_at.desc&limit=1000",{headers:cloudHeaders()})
+ .then(function(r){if(!r.ok)throw 0;return r.json();})
+ .then(function(rows){var changed=!_gwRows||_gwRows.length!==rows.length;_gwRows=rows;_gwErr=false;
+  if(document.getElementById("overlay").classList.contains("open")||dragId)return;
+  if(gwToLeads(rows)||changed){if(current==="giveaway"||current==="leads")renderCurrent();}})
+ .catch(function(){_gwErr=true;if(current==="giveaway")renderCurrent();})
+ .then(function(){_gwBusy=false;});}
+function gwCopy(){navigator.clipboard.writeText(GW_LINK).then(function(){toast("Lien copie");}).catch(function(){toast("Copie impossible","bad");});}
+function gwToggle(id){_gwOpen=_gwOpen===id?"":id;renderCurrent();}
+function gwLead(id){if(!(DB.leads||[]).some(function(l){return l.id===id;}))return toast("Ce prospect a ete supprime","bad");current="leads";buildNav();renderCurrent();openEdit(id);}
+function renderGiveaway(c){
+ var left=Math.ceil((new Date(GW_END)-Date.now())/864e5),rows=_gwRows||[],no=rows.filter(function(e){return e.no_offers;}).length;
+ var h='<div class="panel gw-top"><div class="gw-l"><div class="gw-k">Lien public</div><a href="'+GW_LINK+'" target="_blank" rel="noopener">'+esc(GW_LINK.replace("https://",""))+'</a></div>'
+  +'<span class="btn" onclick="gwCopy()">Copier le lien</span><span class="btn ghost" onclick="_gwRows=null;renderCurrent();gwPull()">Actualiser</span></div>'
+  +'<p class="gw-sum"><b>'+rows.length+'</b> candidature'+(rows.length>1?'s':'')+' · '+(left>0?'fermeture dans <b>'+left+'</b> jour'+(left>1?'s':''):'<b>candidatures fermees</b>')+(no?' · <b>'+no+'</b> ne veu'+(no>1?'lent':'t')+' pas d\u2019offres':'')+'</p>';
+ if(_gwErr)h+=intelEmpty("Impossible de lire les candidatures. Verifiez votre connexion, puis cliquez sur Actualiser.");
+ else if(!_gwRows)h+=intelEmpty("Chargement des candidatures");
+ else if(!rows.length)h+=intelEmpty("Aucune candidature pour l\u2019instant. Copiez le lien et envoyez-le.");
+ else h+=rows.map(function(e){var id=gwLeadId(e),op=_gwOpen===id;
+  return '<div class="gw-row'+(op?' on':'')+'"><button type="button" class="gw-h" aria-expanded="'+op+'" onclick="gwToggle(\''+id+'\')"><span><b>'+esc(gwVal(e,"company"))+'</b><small>'+esc([gwVal(e,"full_name"),gwVal(e,"city"),gwVal(e,"activity")].filter(Boolean).join(" · "))+'</small></span>'
+   +(e.no_offers?'<span class="gw-no">Pas d\u2019offres</span>':'')+'<time>'+esc(String(e.created_at||"").slice(0,10))+'</time></button>'
+   +(op?'<dl>'+GW_Q.map(function(q){var v=gwVal(e,q[0]);return v?'<dt>'+esc(q[1])+'</dt><dd>'+esc(v)+'</dd>':'';}).join("")+'<dt>Contact</dt><dd>'+esc(gwPhone(e.phone)+" · "+gwVal(e,"email"))+'</dd>'+(e.source?'<dt>Campagne</dt><dd>'+esc(gwVal(e,"source"))+'</dd>':'')+'</dl><div class="gw-a"><span class="btn ghost sm" onclick="gwLead(\''+id+'\')">Ouvrir le prospect</span></div>':'')+'</div>';}).join("");
+ c.innerHTML=h;}
+document.head.insertAdjacentHTML("beforeend","<style id=\"gw620\">.gw-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gw-l{flex:1;min-width:220px}.gw-k{font-size:12px;color:var(--muted)}.gw-l a{color:var(--txt);font-weight:650;overflow-wrap:anywhere}"
+ +".gw-sum{margin:16px 2px;color:var(--muted);font-size:14px}.gw-sum b{color:var(--txt)}.gw-row{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:8px}.gw-row.on{border-color:var(--brand)}"
+ +".gw-h{display:flex;width:100%;min-height:56px;gap:12px;align-items:center;padding:10px 14px;background:none;border:0;color:var(--txt);font:inherit;text-align:start;cursor:pointer}.gw-h>span:first-child{flex:1;min-width:0}.gw-h small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.gw-h time{font-size:12.5px;color:var(--muted);white-space:nowrap}"
+ +".gw-no{font-size:11.5px;font-weight:650;color:var(--bad);border:1px solid var(--bad);border-radius:999px;padding:2px 9px;white-space:nowrap}.gw-row dl{margin:0;padding:4px 14px 10px;display:grid;grid-template-columns:200px 1fr;gap:8px 16px;font-size:14px;line-height:1.55}.gw-row dt{color:var(--muted)}.gw-row dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.gw-a{padding:0 14px 14px}"
+ +"@media (max-width:820px){.gw-row dl{grid-template-columns:1fr;gap:2px}.gw-row dd{margin-bottom:8px}}</style>");
+
+/* ceux qui ont refuse les offres ne passent jamais dans la session d'appels ni le mode focus */
+var _sessQueue620=sessQueue;sessQueue=function(){return _sessQueue620.apply(this,arguments).filter(function(l){return !l.noOffers;});};
+var _focusQueue620=focusQueue;focusQueue=function(){return _focusQueue620.apply(this,arguments).filter(function(l){return !l.noOffers;});};
+var _leadCard620=SYSTEMS.leads.card;SYSTEMS.leads.card=function(r){var c=_leadCard620(r);if(r.noOffers)c.chips=["⛔ Pas d\u2019offres"].concat(c.chips||[]);return c;};
+/* sans cette option, enregistrer la fiche effacerait la source */
+var _leadFields620=SYSTEMS.leads.fields;SYSTEMS.leads.fields=function(){var f=_leadFields620.apply(this,arguments);f.forEach(function(x){if(x.k==="source"&&x.opts&&x.opts.indexOf(GW_SRC)<0)x.opts=x.opts.concat([GW_SRC]);});return f;};
+
+SYSTEMS.giveaway={key:"giveaway",icon:IC.target,intel:renderGiveaway};
+ADMINONLY.push("giveaway");
+(function(){var g=GROUPS.filter(function(x){return x.lbl==="g_acq";})[0];if(g&&g.items.indexOf("giveaway")<0)g.items.push("giveaway");})();
+var _bn620=buildNav;
+buildNav=function(){var r=_bn620.apply(this,arguments);try{[].forEach.call(document.querySelectorAll(".nav-item"),function(el){if(el.textContent.indexOf(t("giveaway"))>=0){var b=el.querySelector(".badge");if(b)b.textContent=(_gwRows||[]).length;}});}catch(e){}return r;};
+setInterval(gwPull,60000);setTimeout(gwPull,6000);
+var _go620=go;go=function(k){var r=_go620.apply(this,arguments);if(k==="giveaway")gwPull();return r;};
+var APP_VERSION="6.2.0";
 try{var _lf=document.getElementById("lgFoot");if(_lf)_lf.textContent="Agency OS · v"+APP_VERSION;}catch(e){}
 var _bn=document.createElement("div");_bn.id="updBanner";
 _bn.style.cssText="display:none;position:fixed;top:0;left:0;right:0;z-index:600;background:var(--brand);color:#fff;padding:10px 18px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 6px 20px -6px rgba(0,0,0,.6)";
