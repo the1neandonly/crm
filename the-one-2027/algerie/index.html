@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://kfoftberdejuiiemmjpr.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>The One 2027, promoteurs d'Algérie · DevelopTheOne</title>
+<meta name="description" content="DevelopTheOne choisit un promoteur immobilier en Algérie et lui offre son site internet et un an de référencement Google. Candidatures jusqu'au 31 janvier 2027.">
+<meta name="theme-color" content="#0F66B6">
+<meta property="og:title" content="Un seul promoteur. Un site et un an de SEO. Offerts.">
+<meta property="og:description" content="Réservé aux promoteurs immobiliers d'Algérie. Candidatures jusqu'au 31 janvier 2027.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/montserrat-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="pitch">
+    <div class="pitch-in">
+      <img class="logo" src="../assets/logo-white.svg" width="206" height="48" alt="DevelopTheOne">
+      <div class="pitch-main">
+        <h1>Un seul promoteur. Un site et un an de SEO. Offerts.</h1>
+        <p class="code" aria-hidden="true">{ develop: "<span id="live">votre promotion</span>" }</p>
+        <p class="lead">Nous choisissons un promoteur immobilier en Algérie et nous construisons ce qu'il lui faut pour que les acheteurs le trouvent sur Google, ici et à l'étranger.</p>
+        <a class="jump" href="#candidature">Présenter ma promotion</a>
+      </div>
+      <div class="facts">
+        <section>
+          <h2>Ce que vous gagnez</h2>
+          <ul>
+            <li>Un site de 5 à 7 pages, textes compris, avec une page par projet</li>
+            <li>12 mois de SEO, avec un rapport clair chaque mois</li>
+            <li>Votre fiche Google configurée</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Comment nous choisissons</h2>
+          <p>Pas de tirage au sort. Nous lisons chaque réponse et nous retenons le projet où un site et le SEO peuvent changer le plus de choses.</p>
+        </section>
+      </div>
+      <p class="dates">Candidatures jusqu'au <strong>31 janvier 2027</strong>. Résultat le <strong>7 février</strong>.</p>
+    </div>
+  </header>
+
+  <main id="candidature">
+    <form id="form" novalidate>
+      <div class="progress">
+        <p id="progress-text" aria-live="polite">Étape 1 sur 4</p>
+        <div class="track"><i id="bar"></i></div>
+      </div>
+
+      <fieldset class="step" data-step="1">
+        <legend tabindex="-1">Votre entreprise</legend>
+        <div class="field">
+          <label for="company">Nom de la promotion immobilière</label>
+          <input id="company" name="company" required maxlength="160" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="full_name">Votre prénom et nom</label>
+          <input id="full_name" name="full_name" required minlength="2" maxlength="120" autocomplete="name">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="phone">Téléphone ou WhatsApp</label>
+            <input id="phone" name="phone" type="tel" required minlength="6" maxlength="30" autocomplete="tel">
+          </div>
+          <div class="field">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" required maxlength="200" autocomplete="email" inputmode="email">
+          </div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="city">Wilaya</label>
+            <input id="city" name="city" required maxlength="100" autocomplete="address-level1">
+          </div>
+          <div class="field">
+            <label for="website">Site ou page Facebook <span>facultatif</span></label>
+            <input id="website" name="website" maxlength="300" inputmode="url" autocomplete="url">
+          </div>
+        </div>
+        <div class="trap" aria-hidden="true">
+          <label for="fax">Ne pas remplir</label>
+          <input id="fax" name="fax" tabindex="-1" autocomplete="off">
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="2" hidden>
+        <legend tabindex="-1">Vos projets</legend>
+        <div class="field">
+          <label for="activity">Quels projets vendez-vous en ce moment ?</label>
+          <p class="hint" id="act-h">Pour chaque projet : le quartier, les types (F2, F3, F4) et l'avancement.</p>
+          <textarea id="activity" name="activity" required minlength="10" maxlength="1500" rows="4" aria-describedby="act-h"></textarea>
+        </div>
+        <div class="field" role="group" aria-labelledby="src-l">
+          <p class="label" id="src-l">Comment vos acheteurs vous trouvent-ils aujourd'hui ?</p>
+          <div class="chips">
+            <label><input type="checkbox" name="client_sources" value="Bouche-à-oreille"><span>Bouche-à-oreille</span></label>
+            <label><input type="checkbox" name="client_sources" value="Facebook, Instagram, TikTok"><span>Facebook, Instagram, TikTok</span></label>
+            <label><input type="checkbox" name="client_sources" value="Google"><span>Google</span></label>
+            <label><input type="checkbox" name="client_sources" value="Panneau sur le chantier"><span>Panneau sur le chantier</span></label>
+            <label><input type="checkbox" name="client_sources" value="Sites d'annonces"><span>Sites d'annonces</span></label>
+            <label><input type="checkbox" name="client_sources" value="Agences immobilières"><span>Agences immobilières</span></label>
+            <label><input type="checkbox" name="client_sources" value="Salons"><span>Salons</span></label>
+            <label><input type="checkbox" name="client_sources" value="Autre"><span>Autre</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="client_value">À quel prix se vend, en moyenne, un de vos appartements ?</label>
+          <select id="client_value" name="client_value" required>
+            <option value="">Choisir</option>
+            <option value="Prix moyen : moins de 10 millions DA">Moins de 10 millions DA (1 milliard de centimes)</option>
+            <option value="Prix moyen : 10 à 20 millions DA">10 à 20 millions DA (1 à 2 milliards)</option>
+            <option value="Prix moyen : 20 à 40 millions DA">20 à 40 millions DA (2 à 4 milliards)</option>
+            <option value="Prix moyen : plus de 40 millions DA">Plus de 40 millions DA (4 milliards)</option>
+            <option value="Prix moyen : non communiqué">Je préfère ne pas le dire</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="decision_maker">Qui décide pour le site et le marketing ?</label>
+          <select id="decision_maker" name="decision_maker" required>
+            <option value="">Choisir</option>
+            <option>Moi</option>
+            <option>Moi avec un associé</option>
+            <option>Quelqu'un d'autre</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="3" hidden>
+        <legend tabindex="-1">Votre objectif</legend>
+        <div class="field">
+          <label for="goal_12m">Quel est votre objectif pour les 12 prochains mois ?</label>
+          <p class="hint" id="goal-h">Un chiffre aide : appartements à vendre, visites par mois, acheteurs de l'étranger.</p>
+          <textarea id="goal_12m" name="goal_12m" required minlength="10" maxlength="1500" rows="3" aria-describedby="goal-h"></textarea>
+        </div>
+        <div class="field">
+          <label for="obstacle">Qu'est-ce qui vous empêche de l'atteindre aujourd'hui ?</label>
+          <textarea id="obstacle" name="obstacle" required minlength="10" maxlength="1500" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="tried">Qu'avez-vous déjà essayé, et qu'est-ce que ça a donné ?</label>
+          <textarea id="tried" name="tried" required minlength="2" maxlength="1500" rows="3"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="4" hidden>
+        <legend tabindex="-1">Pourquoi vous</legend>
+        <div class="field">
+          <label for="why_you">Pourquoi devrions-nous vous choisir ?</label>
+          <p class="hint" id="why-h">C'est la réponse qui compte le plus. Quelques phrases sincères suffisent.</p>
+          <textarea id="why_you" name="why_you" required minlength="20" maxlength="2500" rows="6" aria-describedby="why-h"></textarea>
+        </div>
+        <div class="field">
+          <label for="why_now">Pourquoi maintenant, et pas dans un an ?</label>
+          <textarea id="why_now" name="why_now" required minlength="10" maxlength="1500" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="availability">Si vous êtes choisi, pouvez-vous nous consacrer une heure par semaine le premier mois ?</label>
+          <select id="availability" name="availability" required>
+            <option value="">Choisir</option>
+            <option>Oui</option>
+            <option>Oui, mais pas tout de suite</option>
+            <option>Non</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="budget">Quel budget consacrez-vous chaque mois à trouver des acheteurs ?</label>
+          <p class="hint" id="bud-h">Cette réponse n'entre pas dans le choix du gagnant.</p>
+          <select id="budget" name="budget" required aria-describedby="bud-h">
+            <option value="">Choisir</option>
+            <option>Aucun pour l'instant</option>
+            <option>Moins de 50 000 DA</option>
+            <option>50 000 à 150 000 DA</option>
+            <option>150 000 à 300 000 DA</option>
+            <option>Plus de 300 000 DA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="offers">Il n'y a qu'un gagnant. Si ce n'est pas vous, voulez-vous recevoir une offre adaptée à vos réponses ?</label>
+          <p class="hint" id="off-h">Par téléphone ou par e-mail. Votre choix n'a aucun effet sur votre candidature.</p>
+          <select id="offers" name="offers" required aria-describedby="off-h">
+            <option value="">Choisir</option>
+            <option value="oui">Oui, vous pouvez me contacter</option>
+            <option value="non">Non, seulement pour le concours</option>
+          </select>
+        </div>
+        <div class="field checks">
+          <label><input type="checkbox" id="rules_accepted" name="rules_accepted" required><span>J'accepte le <a href="reglement.html" target="_blank" rel="noopener">règlement</a> et l'utilisation de mes réponses comme il l'explique.</span></label>
+        </div>
+      </fieldset>
+      <p id="error" class="form-error" role="alert" hidden></p>
+      <div class="nav">
+        <button type="button" id="back" class="ghost" hidden>Retour</button>
+        <button type="submit" id="next">Continuer</button>
+      </div>
+      <p class="small" id="time">Environ 4 minutes. Vos réponses ne sont pas publiées.</p>
+      <noscript><p class="form-error">Ce formulaire a besoin de JavaScript pour fonctionner.</p></noscript>
+    </form>
+
+    <section id="done" class="end" hidden tabindex="-1">
+      <p class="code dark">{ develop: "<span id="done-name"></span>" }</p>
+      <h2>Votre candidature est reçue.</h2>
+      <p>Nous lisons chaque réponse. Le résultat sera annoncé le 7 février 2027. Si vous êtes choisi, nous vous appelons et nous vous écrivons à <strong id="done-mail"></strong>.</p>
+    </section>
+
+    <section id="closed" class="end" hidden>
+      <h2>Les candidatures sont fermées.</h2>
+      <p>Merci à tous les promoteurs qui ont participé. Le résultat est annoncé le 7 février 2027.</p>
+    </section>
+  </main>
+</div>
+<script src="app.js" defer></script>
+</body>
+</html>
