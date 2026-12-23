@@ -31,5 +31,5 @@
   - مرقد النخيل · Hostel Le Palmier
   - حي النخيل - بئر الجير - بلقايد (وهران)
   - Hai El Palmier - Bir El Djir - Belgaïd (Oran)
-  - Tél / Mob : 07.94.03.98.26
+  - Tél / Mob · WhatsApp : 07.94.03.98.26 (icônes téléphone + WhatsApp)
 - Finition conseillée : papier 600 g toucher doux, tranches peintes en vert forêt. En option, logo et nom en dorure à chaud ivoire ou or pâle sur le recto.
